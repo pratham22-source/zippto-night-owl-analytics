@@ -1,17 +1,11 @@
--- ============================================================================
--- Zippto Night Owl (v1.1) — The 12 Business Questions (SQLite SQL)
--- ============================================================================
--- Prerequisite: Run sql/00_clean_orders.sql (or scripts/load_and_clean.py)
--- Each query is tagged with `-- @query: ID | Question` so scripts/run_analysis.py
--- executes them automatically and exports results/answers.csv.
--- ============================================================================
 
--- @query: Q1 | How many delivered orders are there after cleaning (all 16 weeks)?
+
+
 SELECT COUNT(*) AS delivered_orders
 FROM clean_orders
 WHERE status = 'DELIVERED';
 
--- @query: Q2 | What is the net GMV (GMV minus refunds) by city since launch? Rank the cities.
+
 WITH base AS (
     SELECT order_id, city, gmv
     FROM clean_orders
@@ -35,7 +29,7 @@ LEFT JOIN ref r ON b.order_id = r.base_order_id
 GROUP BY b.city
 ORDER BY net_gmv DESC;
 
--- @query: Q3 | What share of orders since launch are night orders (%)?
+
 SELECT
     SUM(is_night) AS night_orders,
     SUM(1 - is_night) AS day_orders,
@@ -45,7 +39,7 @@ FROM clean_orders
 WHERE status = 'DELIVERED'
   AND since_launch = 1;
 
--- @query: Q4 | What is the average order value (GMV) of night and day orders since launch?
+
 SELECT
     CASE WHEN is_night = 1 THEN 'night' ELSE 'day' END AS period,
     COUNT(*) AS orders,
@@ -57,7 +51,7 @@ WHERE status = 'DELIVERED'
 GROUP BY is_night
 ORDER BY is_night DESC;
 
--- @query: Q5 | What is the on-time % (delivered within promised minutes) for night and day since launch?
+
 SELECT
     CASE WHEN is_night = 1 THEN 'night' ELSE 'day' END AS period,
     COUNT(*) AS orders,
@@ -72,7 +66,7 @@ WHERE status = 'DELIVERED'
 GROUP BY is_night
 ORDER BY is_night DESC;
 
--- @query: Q6 | What is the contribution margin per order for night and day since launch?
+
 WITH night_store_cost AS (
     SELECT
         COUNT(*) * (SELECT value FROM cost_sheet WHERE key = 'night_store_cost_per_store_per_night_inr') AS total_store_cost
@@ -121,7 +115,6 @@ FROM order_econ
 GROUP BY is_night
 ORDER BY is_night DESC;
 
--- @query: Q7 | Which city has the most negative contribution margin per night order?
 WITH night_store_cost_city AS (
     SELECT
         s.city,
@@ -160,7 +153,6 @@ JOIN night_store_cost_city c ON e.city = c.city
 GROUP BY e.city
 ORDER BY cm_per_order ASC;
 
--- @query: Q8 | What is the night repeat rate (% of night customers with 2+ night orders)?
 WITH cust_night AS (
     SELECT customer_id, COUNT(*) AS night_orders
     FROM clean_orders
@@ -175,7 +167,6 @@ SELECT
     ROUND(100.0 * SUM(CASE WHEN night_orders >= 2 THEN 1 ELSE 0 END) / COUNT(*), 4) AS repeat_rate_pct
 FROM cust_night;
 
--- @query: Q9 | What is the refund rate (refunded GMV as % of GMV) for night and day since launch?
 WITH base AS (
     SELECT order_id, is_night, gmv
     FROM clean_orders
@@ -200,19 +191,16 @@ LEFT JOIN ref r ON b.order_id = r.base_order_id
 GROUP BY b.is_night
 ORDER BY b.is_night DESC;
 
--- @query: Q10 | How many duplicate order rows did you remove?
 SELECT
     COUNT(*) AS raw_rows,
     COUNT(DISTINCT order_id) AS unique_order_ids,
     COUNT(*) - COUNT(DISTINCT order_id) AS duplicate_rows_removed
 FROM raw_orders;
 
--- @query: Q11 | How many raw rows have timestamps stamped in UTC?
 SELECT COUNT(*) AS utc_raw_rows
 FROM raw_orders
 WHERE created_at LIKE '%Z';
 
--- @query: Q12 | Experiment: night orders per assigned user (free delivery vs control) and % lift?
 WITH night_by_user AS (
     SELECT customer_id, COUNT(*) AS night_orders
     FROM clean_orders
@@ -247,7 +235,6 @@ SELECT
 FROM grp
 ORDER BY experiment_group DESC;
 
--- @query: D1 | Diagnostic: refund timestamp trap (base order period vs refund row period)
 SELECT
     b.is_night AS base_is_night,
     r.is_night AS refund_is_night,
@@ -261,7 +248,6 @@ WHERE r.status = 'REFUNDED'
 GROUP BY b.is_night, r.is_night
 ORDER BY b.is_night, r.is_night;
 
--- @query: D2 | Diagnostic: CM per order sensitivity deducting 22% of refunded GMV
 WITH night_store_cost AS (
     SELECT COUNT(*) * (SELECT value FROM cost_sheet WHERE key = 'night_store_cost_per_store_per_night_inr') AS total_store_cost
     FROM stores s
@@ -303,7 +289,6 @@ FROM econ
 GROUP BY is_night
 ORDER BY is_night DESC;
 
--- @query: D3 | Diagnostic: experiment unit economics (before fixed night store cost)
 SELECT
     e.experiment_group,
     COUNT(*) AS night_orders,
