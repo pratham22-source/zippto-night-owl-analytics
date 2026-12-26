@@ -1,0 +1,18 @@
+# Raw datasets and local SQLite artifacts
+data/*.csv
+data/*.json
+*.db
+*.sqlite
+*.sqlite3
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
