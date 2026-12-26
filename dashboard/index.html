@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zippto Night Owl — Analytics Dashboard</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --card-border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #64748b;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --secondary: #f1f5f9;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart-1: #3b82f6;
+      --chart-2: #8b5cf6;
+      --chart-3: #06b6d4;
+      --chart-4: #f59e0b;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0b1120;
+        --card: #111827;
+        --border: #1f2937;
+        --card-border: #1f2937;
+        --foreground: #f8fafc;
+        --muted-foreground: #94a3b8;
+        --primary: #3b82f6;
+        --primary-foreground: #ffffff;
+        --secondary: #1e293b;
+        --success: #22c55e;
+        --warning: #f59e0b;
+        --error: #ef4444;
+        --chart-1: #60a5fa;
+        --chart-2: #a78bfa;
+        --chart-3: #22d3ee;
+        --chart-4: #fbbf24;
+      }
+    }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  </style>
+  <style>
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    svg text { font-size: 12px; fill: var(--muted-foreground); }
+    .chart-bar { transition: opacity 150ms ease, filter 150ms ease; cursor: pointer; }
+    .chart-bar:hover { opacity: 0.85; }
+    .tab-btn { transition: color 150ms ease, border-color 150ms ease, background-color 150ms ease; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <!-- Floating Tooltip -->
+  <div id="tooltip" class="fixed pointer-events-none z-50 hidden rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-xs shadow-lg max-w-[260px]">
+    <div id="tt-title" class="font-semibold text-[var(--foreground)] mb-1"></div>
+    <div id="tt-body" class="space-y-0.5 text-[var(--muted-foreground)] tabular-nums"></div>
+  </div>
+
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5">
+    <!-- Top Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-[var(--border)]">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[var(--foreground)]">Zippto Night Owl</h1>
+          <span class="inline-flex items-center rounded-full border border-[var(--border)] bg-[var(--card)] px-2.5 py-0.5 text-xs font-medium text-[var(--muted-foreground)]">
+            Weeks 1–16 · Launch: 28 Sep 2026 IST
+          </span>
+        </div>
+        <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1">
+          Cleaned dataset: 316,981 delivered orders · 16 night-enabled stores · Night window: 00:00–04:00 IST
+        </p>
+      </div>
+
+      <!-- Global City Filter -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="text-xs font-medium text-[var(--muted-foreground)]">City:</span>
+        <div id="city-pills" class="flex items-center gap-1 overflow-x-auto no-scrollbar"></div>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="flex items-center gap-1 border-b border-[var(--border)] overflow-x-auto no-scrollbar whitespace-nowrap" role="tablist">
+      <button class="tab-btn px-3.5 py-2.5 text-sm font-medium border-b-2 -mb-px" data-tab="overview" role="tab">Overview</button>
+      <button class="tab-btn px-3.5 py-2.5 text-sm font-medium border-b-2 -mb-px" data-tab="economics" role="tab">Unit Economics</button>
+      <button class="tab-btn px-3.5 py-2.5 text-sm font-medium border-b-2 -mb-px" data-tab="growth" role="tab">Growth &amp; Retention</button>
+      <button class="tab-btn px-3.5 py-2.5 text-sm font-medium border-b-2 -mb-px" data-tab="experiment" role="tab">A/B Experiment</button>
+      <button class="tab-btn px-3.5 py-2.5 text-sm font-medium border-b-2 -mb-px" data-tab="quality" role="tab">Data Quality</button>
+    </nav>
+
+    <!-- TAB 1: OVERVIEW -->
+    <section id="tab-overview" class="space-y-5">
+      <!-- KPI Strip -->
+      <div id="overview-kpis" class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3"></div>
+
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
+        <!-- 16-week order volume -->
+        <div class="lg:col-span-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm font-semibold text-[var(--foreground)]">Weekly Delivered Orders (All 16 Weeks)</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Night delivery launched in Week 9 (28 Sep 2026 IST)</p>
+            </div>
+            <div class="flex items-center gap-3 text-xs text-[var(--muted-foreground)]">
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background: var(--chart-1)"></span>Day</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background: var(--chart-2)"></span>Night</span>
+            </div>
+          </div>
+          <div id="chart-weekly-orders" class="w-full overflow-x-auto"></div>
+        </div>
+
+        <!-- City Net GMV Rank -->
+        <div class="lg:col-span-2 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 min-w-0">
+          <div class="mb-3">
+            <h2 class="text-sm font-semibold text-[var(--foreground)]">Net GMV by City (Since Launch)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Q2: GMV minus refunds linked by order_id</p>
+          </div>
+          <div id="chart-city-gmv" class="w-full"></div>
+        </div>
+      </div>
+
+      <!-- City Summary Table + Executive Callout -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 min-w-0">
+          <h2 class="text-sm font-semibold text-[var(--foreground)] mb-3">City Performance Snapshot (Since Launch)</h2>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs tabular-nums min-w-[640px]" id="tbl-city-summary"></table>
+          </div>
+        </div>
+
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 space-y-3 min-w-0">
+          <h2 class="text-sm font-semibold text-[var(--foreground)]">Executive Summary</h2>
+          <div class="space-y-2.5 text-xs leading-relaxed text-[var(--muted-foreground)]">
+            <div class="rounded-lg border border-[var(--border)] p-3">
+              <div class="font-semibold text-[var(--foreground)] mb-1">Strong Demand &amp; Stickiness</div>
+              Night accounts for <span class="text-[var(--foreground)] font-medium">16.89%</span> of orders since launch with an <span class="text-[var(--foreground)] font-medium">85.72%</span> repeat rate and <span class="text-[var(--foreground)] font-medium">80.31%</span> on-time SLA (15-min promise).
+            </div>
+            <div class="rounded-lg border border-[var(--border)] p-3">
+              <div class="font-semibold text-[var(--error)] mb-1">Fixed Store Cost Drives Losses</div>
+              At ₹2,300/store-night, night CM is <span class="text-[var(--error)] font-medium">−₹21.52/order</span>. Hyderabad (−₹52.14) and Gurugram (−₹50.65) lack volume density (~23 orders/store-night vs. ~45 in Bengaluru).
+            </div>
+            <div class="rounded-lg border border-[var(--border)] p-3">
+              <div class="font-semibold text-[var(--warning)] mb-1">Recommended Action</div>
+              Consolidate night-enabled stores in Hyderabad &amp; Gurugram from 4 → 2 per city, keep the ₹25 night fee (free delivery cut CM/user by ₹12.48), and scale Bengaluru where <span class="text-[var(--success)] font-medium">SBEN01</span> is already profitable (+₹0.25/order).
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 12 Business Questions Compact Reference -->
+      <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm font-semibold text-[var(--foreground)]">All 12 Business Questions — Quick Reference</h2>
+          <span class="text-xs text-[var(--muted-foreground)]">Global cleaned values (ignores city filter)</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs min-w-[680px]" id="tbl-q12"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: UNIT ECONOMICS -->
+    <section id="tab-economics" class="space-y-5 hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Waterfall Card -->
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm font-semibold text-[var(--foreground)]">Contribution Margin Bridge (Per Order)</h2>
+              <p class="text-xs text-[var(--muted-foreground)]" id="cm-subtitle">Q6 &amp; Q7: Net revenue minus variable &amp; fixed night store costs</p>
+            </div>
+            <div class="flex items-center gap-1 rounded-lg border border-[var(--border)] p-0.5 text-xs">
+              <button class="cm-period-btn px-2.5 py-1 rounded-md font-medium" data-period="night">Night</button>
+              <button class="cm-period-btn px-2.5 py-1 rounded-md font-medium" data-period="day">Day</button>
+            </div>
+          </div>
+          <div id="chart-cm-waterfall" class="w-full overflow-x-auto"></div>
+        </div>
+
+        <!-- Break-Even Simulator -->
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 flex flex-col justify-between gap-4 min-w-0">
+          <div>
+            <h2 class="text-sm font-semibold text-[var(--foreground)]">Night Store Break-Even Simulator</h2>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Test lever changes against actual night AOV, discount, and ₹2,300/store-night cost</p>
+          </div>
+          <div class="space-y-4">
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-[var(--muted-foreground)]">Orders / Store / Night</span>
+                <span id="sim-vol-val" class="font-semibold tabular-nums text-[var(--foreground)]">33</span>
+              </div>
+              <input id="sim-vol" type="range" min="15" max="80" step="1" value="33" class="w-full accent-[var(--primary)]" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-[var(--muted-foreground)]">Average Night Delivery Fee (₹)</span>
+                <span id="sim-fee-val" class="font-semibold tabular-nums text-[var(--foreground)]">₹12</span>
+              </div>
+              <input id="sim-fee" type="range" min="0" max="45" step="1" value="12" class="w-full accent-[var(--primary)]" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-[var(--muted-foreground)]">Night Rider Cost / Order (₹)</span>
+                <span id="sim-rider-val" class="font-semibold tabular-nums text-[var(--foreground)]">₹58</span>
+              </div>
+              <input id="sim-rider" type="range" min="34" max="75" step="1" value="58" class="w-full accent-[var(--primary)]" />
+            </div>
+          </div>
+          <div id="sim-output" class="grid grid-cols-3 gap-2.5 pt-3 border-t border-[var(--border)]"></div>
+        </div>
+      </div>
+
+      <!-- 24-Hour Curve -->
+      <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 min-w-0">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm font-semibold text-[var(--foreground)]">Hourly Order Volume &amp; Rider Cost (Since Launch, IST)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Night hours (00:00–03:59) carry ₹58 rider cost vs. ₹42 late-night (22:00–23:59) and ₹34 daytime</p>
+          </div>
+          <div class="flex items-center gap-3 text-xs text-[var(--muted-foreground)]">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background: var(--chart-2)"></span>Night (₹58 rider)</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background: var(--chart-1)"></span>Day (₹34–42 rider)</span>
+          </div>
+        </div>
+        <div id="chart-hourly" class="w-full overflow-x-auto"></div>
+      </div>
+
+      <!-- 16 Night-Enabled Stores Table -->
+      <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 min-w-0">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm font-semibold text-[var(--foreground)]">Store-Level Night Profitability (16 Night-Enabled Stores)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Sorted worst → best CM/order over 56 operating nights (₹128,800 fixed cost/store)</p>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs tabular-nums min-w-[700px]" id="tbl-stores"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: GROWTH & RETENTION -->
+    <section id="tab-growth" class="space-y-5 hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Repeat Frequency Distribution -->
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 min-w-0">
+          <div class="mb-3">
+            <h2 class="text-sm font-semibold text-[var(--foreground)]">Night Order Frequency per Customer (Q8)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">8,968 unique night customers since launch · 7,687 placed 2+ orders (85.72%)</p>
+          </div>
+          <div id="chart-repeat-dist" class="w-full"></div>
+        </div>
+
+        <!-- AOV Comparison by City -->
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm font-semibold text-[var(--foreground)]">Average Order Value by City (Q4)</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Night orders average ₹100.22 lower than day orders</p>
+            </div>
+            <div class="flex items-center gap-3 text-xs text-[var(--muted-foreground)]">
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background: var(--chart-1)"></span>Day</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background: var(--chart-2)"></span>Night</span>
+            </div>
+          </div>
+          <div id="chart-aov-city" class="w-full"></div>
+        </div>
+      </div>
+
+      <!-- Weekly On-Time SLA Trend -->
+      <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 min-w-0">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm font-semibold text-[var(--foreground)]">Weekly On-Time Delivery % (Q5)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Night promises 15 min (avg 12.51 min, 80.31% on-time) vs. Day 10 min (avg 9.12 min, 66.58% on-time)</p>
+          </div>
+          <div class="flex items-center gap-3 text-xs text-[var(--muted-foreground)]">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-0.5 inline-block" style="background: var(--chart-2)"></span>Night (15-min SLA)</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-0.5 inline-block" style="background: var(--chart-1)"></span>Day (10-min SLA)</span>
+          </div>
+        </div>
+        <div id="chart-weekly-sla" class="w-full overflow-x-auto"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: A/B EXPERIMENT -->
+    <section id="tab-experiment" class="space-y-5 hidden">
+      <div id="exp-kpis" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
+        <div class="lg:col-span-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm font-semibold text-[var(--foreground)]">Experiment Impact by City</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Free delivery lifts volume in every city — yet destroys margin per user in every city</p>
+            </div>
+            <div class="flex items-center gap-1 rounded-lg border border-[var(--border)] p-0.5 text-xs">
+              <button class="exp-metric-btn px-2.5 py-1 rounded-md font-medium" data-metric="orders_per_user">Orders/User</button>
+              <button class="exp-metric-btn px-2.5 py-1 rounded-md font-medium" data-metric="cm_per_user_pre_store">CM/User (₹)</button>
+            </div>
+          </div>
+          <div id="chart-exp-city" class="w-full"></div>
+        </div>
+
+        <div class="lg:col-span-2 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 space-y-3 min-w-0">
+          <h2 class="text-sm font-semibold text-[var(--foreground)]">Why Free Delivery Lost Money</h2>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs tabular-nums" id="tbl-exp-compare"></table>
+          </div>
+          <div class="rounded-lg border border-[var(--border)] p-3 text-xs leading-relaxed text-[var(--muted-foreground)]">
+            <span class="font-semibold text-[var(--foreground)]">Verdict: Do not ship globally.</span>
+            Assignment is balanced (SRM χ² = 0.91, p &gt; 0.30). Waiving ₹25 drove <span class="text-[var(--success)] font-medium">+14.85% more orders</span> (0.7467 vs 0.6501) without raising AOV (₹475.54 vs ₹474.54), cutting pre-store CM by <span class="text-[var(--error)] font-medium">−₹12.48 per assigned user</span>. Consider a minimum order threshold (e.g., free delivery above ₹650) instead.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: DATA QUALITY -->
+    <section id="tab-quality" class="space-y-5 hidden">
+      <div id="dq-kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Cleaning Funnel -->
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 min-w-0">
+          <h2 class="text-sm font-semibold text-[var(--foreground)] mb-1">Data Cleaning Pipeline Funnel</h2>
+          <p class="text-xs text-[var(--muted-foreground)] mb-3">Raw orders.csv rows down to verified delivered orders</p>
+          <div id="chart-dq-funnel" class="w-full space-y-2.5"></div>
+        </div>
+
+        <!-- Refund Trap -->
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 min-w-0">
+          <h2 class="text-sm font-semibold text-[var(--foreground)] mb-1">The Refund-Timestamp Trap (Q9)</h2>
+          <p class="text-xs text-[var(--muted-foreground)] mb-3">Joining by order_id fixes 4,303 cross-midnight refund attributions</p>
+          <div id="chart-refund-trap" class="w-full space-y-4"></div>
+        </div>
+      </div>
+
+      <!-- Raw City Variants -->
+      <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 min-w-0">
+        <div class="mb-3">
+          <h2 class="text-sm font-semibold text-[var(--foreground)]">City Spelling Normalization (13 Raw Variants → 4 Canonical Cities)</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Case-folding, trimming whitespace, and alias mapping (BLR/Bangalore, Bombay, Gurgaon, Hyd)</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs tabular-nums min-w-[520px]" id="tbl-city-variants"></table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const DATA = {
+      cleaning: {
+        raw_rows: 340249, unique_order_ids: 336547, duplicates_removed: 3702,
+        utc_raw_rows: 102224, app_raw_rows: 238025, test_unique_orders: 900, test_raw_rows: 917,
+        cancelled_clean: 8661, refunded_clean: 10005, delivered_clean: 316981,
+        city_variants_raw: [
+          { city: "Bengaluru", raw_rows: 80300 }, { city: "Mumbai", raw_rows: 72839 },
+          { city: "Gurugram", raw_rows: 42640 }, { city: "Hyderabad", raw_rows: 42111 },
+          { city: "Bombay", raw_rows: 15687 }, { city: "mumbai", raw_rows: 15577 },
+          { city: "bengaluru ", raw_rows: 11624 }, { city: "Bangalore", raw_rows: 11578 },
+          { city: "BLR", raw_rows: 11501 }, { city: "Gurgaon", raw_rows: 9228 },
+          { city: "gurugram", raw_rows: 9088 }, { city: "hyderabad ", raw_rows: 9041 },
+          { city: "Hyd", raw_rows: 9035 }
+        ]
+      },
+      city_period: [
+        { city: "Bengaluru", period: "night", orders: 10070, gross_gmv: 4806626.25, refund_gmv: -133805.16, net_gmv: 4672821.09, aov: 477.32, discount: 108174.99, delivery_fee: 118275.0, net_rev: 1151934.28, rider_cost: 584060.0, pkg_cost: 70490.0, store_cost: 515200.0, total_cm: -17815.72, on_time_pct: 80.26, refund_rate_pct: 2.78, refunded_orders: 466, avg_deliv_min: 12.51, avg_prom_min: 15.0 },
+        { city: "Bengaluru", period: "day", orders: 48679, gross_gmv: 27962302.45, refund_gmv: -511351.8, net_gmv: 27450950.65, aov: 574.42, discount: 569550.8, delivery_fee: 730185.0, net_rev: 6756590.36, rider_cost: 1694742.0, pkg_cost: 340753.0, store_cost: 0.0, total_cm: 4721095.36, on_time_pct: 66.46, refund_rate_pct: 1.83, refunded_orders: 1452, avg_deliv_min: 9.14, avg_prom_min: 10.0 },
+        { city: "Gurugram", period: "night", orders: 5239, gross_gmv: 2469618.56, refund_gmv: -67463.41, net_gmv: 2402155.15, aov: 471.39, discount: 57209.25, delivery_fee: 59625.0, net_rev: 590355.05, rider_cost: 303862.0, pkg_cost: 36673.0, store_cost: 515200.0, total_cm: -265379.95, on_time_pct: 79.92, refund_rate_pct: 2.73, refunded_orders: 241, avg_deliv_min: 12.56, avg_prom_min: 15.0 },
+        { city: "Gurugram", period: "day", orders: 25770, gross_gmv: 14882048.36, refund_gmv: -266830.85, net_gmv: 14615217.51, aov: 577.5, discount: 306093.25, delivery_fee: 386550.0, net_rev: 3593260.12, rider_cost: 897068.0, pkg_cost: 180390.0, store_cost: 0.0, total_cm: 2515802.12, on_time_pct: 66.2, refund_rate_pct: 1.79, refunded_orders: 762, avg_deliv_min: 9.15, avg_prom_min: 10.0 },
+        { city: "Hyderabad", period: "night", orders: 5061, gross_gmv: 2420228.8, refund_gmv: -58201.1, net_gmv: 2362027.7, aov: 478.21, discount: 56052.32, delivery_fee: 60150.0, net_rev: 580268.83, rider_cost: 293538.0, pkg_cost: 35427.0, store_cost: 515200.0, total_cm: -263896.17, on_time_pct: 80.08, refund_rate_pct: 2.4, refunded_orders: 210, avg_deliv_min: 12.51, avg_prom_min: 15.0 },
+        { city: "Hyderabad", period: "day", orders: 25581, gross_gmv: 14712791.02, refund_gmv: -258966.2, net_gmv: 14453824.82, aov: 575.15, discount: 301868.26, delivery_fee: 383715.0, net_rev: 3554118.01, rider_cost: 890202.0, pkg_cost: 179067.0, store_cost: 0.0, total_cm: 2484849.01, on_time_pct: 66.81, refund_rate_pct: 1.76, refunded_orders: 766, avg_deliv_min: 9.1, avg_prom_min: 10.0 },
+        { city: "Mumbai", period: "night", orders: 8973, gross_gmv: 4243680.65, refund_gmv: -119528.61, net_gmv: 4124152.04, aov: 472.94, discount: 96642.38, delivery_fee: 101675.0, net_rev: 1014023.42, rider_cost: 520434.0, pkg_cost: 62811.0, store_cost: 515200.0, total_cm: -84421.58, on_time_pct: 80.73, refund_rate_pct: 2.82, refunded_orders: 440, avg_deliv_min: 12.5, avg_prom_min: 15.0 },
+        { city: "Mumbai", period: "day", orders: 44353, gross_gmv: 25506509.35, refund_gmv: -466633.9, net_gmv: 25039875.45, aov: 575.08, discount: 515594.51, delivery_fee: 665295.0, net_rev: 6163296.26, rider_cost: 1544258.0, pkg_cost: 310471.0, store_cost: 0.0, total_cm: 4308567.26, on_time_pct: 66.81, refund_rate_pct: 1.83, refunded_orders: 1340, avg_deliv_min: 9.1, avg_prom_min: 10.0 }
+      ],
+      weekly: [
+        { week_num: 1, week_start: "2026-08-03", night_orders: 0, day_orders: 17931, night_on_time_pct: null, day_on_time_pct: 66.85 },
+        { week_num: 2, week_start: "2026-08-10", night_orders: 0, day_orders: 17841, night_on_time_pct: null, day_on_time_pct: 66.46 },
+        { week_num: 3, week_start: "2026-08-17", night_orders: 0, day_orders: 17889, night_on_time_pct: null, day_on_time_pct: 66.16 },
+        { week_num: 4, week_start: "2026-08-24", night_orders: 0, day_orders: 17993, night_on_time_pct: null, day_on_time_pct: 66.74 },
+        { week_num: 5, week_start: "2026-08-31", night_orders: 0, day_orders: 17958, night_on_time_pct: null, day_on_time_pct: 66.83 },
+        { week_num: 6, week_start: "2026-09-07", night_orders: 0, day_orders: 17813, night_on_time_pct: null, day_on_time_pct: 66.35 },
+        { week_num: 7, week_start: "2026-09-14", night_orders: 0, day_orders: 17698, night_on_time_pct: null, day_on_time_pct: 66.41 },
+        { week_num: 8, week_start: "2026-09-21", night_orders: 0, day_orders: 18132, night_on_time_pct: null, day_on_time_pct: 66.31 },
+        { week_num: 9, week_start: "2026-09-28", night_orders: 3946, day_orders: 18008, night_on_time_pct: 80.77, day_on_time_pct: 66.49 },
+        { week_num: 10, week_start: "2026-10-05", night_orders: 3766, day_orders: 18143, night_on_time_pct: 80.03, day_on_time_pct: 66.68 },
+        { week_num: 11, week_start: "2026-10-12", night_orders: 3791, day_orders: 18177, night_on_time_pct: 80.32, day_on_time_pct: 66.45 },
+        { week_num: 12, week_start: "2026-10-19", night_orders: 3560, day_orders: 18097, night_on_time_pct: 80.42, day_on_time_pct: 66.49 },
+        { week_num: 13, week_start: "2026-10-26", night_orders: 3538, day_orders: 17884, night_on_time_pct: 80.55, day_on_time_pct: 66.76 },
+        { week_num: 14, week_start: "2026-11-02", night_orders: 3637, day_orders: 18157, night_on_time_pct: 80.51, day_on_time_pct: 66.91 },
+        { week_num: 15, week_start: "2026-11-09", night_orders: 3567, day_orders: 17981, night_on_time_pct: 79.93, day_on_time_pct: 66.62 },
+        { week_num: 16, week_start: "2026-11-16", night_orders: 3538, day_orders: 17936, night_on_time_pct: 79.93, day_on_time_pct: 66.27 }
+      ],
+      hourly: [
+        { hour: 0, is_night: 1, orders: 12281, rider_cost: 58 }, { hour: 1, is_night: 1, orders: 8796, rider_cost: 58 },
+        { hour: 2, is_night: 1, orders: 5303, rider_cost: 58 }, { hour: 3, is_night: 1, orders: 2963, rider_cost: 58 },
+        { hour: 6, is_night: 0, orders: 1407, rider_cost: 34 }, { hour: 7, is_night: 0, orders: 2922, rider_cost: 34 },
+        { hour: 8, is_night: 0, orders: 4297, rider_cost: 34 }, { hour: 9, is_night: 0, orders: 5903, rider_cost: 34 },
+        { hour: 10, is_night: 0, orders: 7253, rider_cost: 34 }, { hour: 11, is_night: 0, orders: 8763, rider_cost: 34 },
+        { hour: 12, is_night: 0, orders: 8742, rider_cost: 34 }, { hour: 13, is_night: 0, orders: 7191, rider_cost: 34 },
+        { hour: 14, is_night: 0, orders: 7345, rider_cost: 34 }, { hour: 15, is_night: 0, orders: 7226, rider_cost: 34 },
+        { hour: 16, is_night: 0, orders: 8931, rider_cost: 34 }, { hour: 17, is_night: 0, orders: 10199, rider_cost: 34 },
+        { hour: 18, is_night: 0, orders: 11572, rider_cost: 34 }, { hour: 19, is_night: 0, orders: 13255, rider_cost: 34 },
+        { hour: 20, is_night: 0, orders: 13008, rider_cost: 34 }, { hour: 21, is_night: 0, orders: 11713, rider_cost: 34 },
+        { hour: 22, is_night: 0, orders: 8833, rider_cost: 42 }, { hour: 23, is_night: 0, orders: 5823, rider_cost: 42 }
+      ],
+      stores_night: [
+        { store_id: "SHYD02", city: "Hyderabad", night_orders: 1240, orders_per_night: 22.14, aov: 479.11, on_time_pct: 81.13, refund_rate_pct: 1.94, cm_per_order: -54.05, total_cm: -67020.58 },
+        { store_id: "SHYD00", city: "Hyderabad", night_orders: 1260, orders_per_night: 22.5, aov: 469.46, on_time_pct: 78.57, refund_rate_pct: 2.0, cm_per_order: -53.82, total_cm: -67813.49 },
+        { store_id: "SGUR00", city: "Gurugram", night_orders: 1269, orders_per_night: 22.66, aov: 473.84, on_time_pct: 80.06, refund_rate_pct: 2.61, cm_per_order: -53.13, total_cm: -67416.63 },
+        { store_id: "SHYD01", city: "Hyderabad", night_orders: 1263, orders_per_night: 22.55, aov: 477.93, on_time_pct: 79.89, refund_rate_pct: 2.27, cm_per_order: -52.31, total_cm: -66070.15 },
+        { store_id: "SGUR01", city: "Gurugram", night_orders: 1340, orders_per_night: 23.93, aov: 464.15, on_time_pct: 79.18, refund_rate_pct: 2.39, cm_per_order: -50.33, total_cm: -67436.82 },
+        { store_id: "SGUR03", city: "Gurugram", night_orders: 1322, orders_per_night: 23.61, aov: 469.89, on_time_pct: 80.64, refund_rate_pct: 3.08, cm_per_order: -50.14, total_cm: -66291.66 },
+        { store_id: "SGUR02", city: "Gurugram", night_orders: 1308, orders_per_night: 23.36, aov: 477.96, on_time_pct: 79.82, refund_rate_pct: 2.84, cm_per_order: -49.11, total_cm: -64234.84 },
+        { store_id: "SHYD03", city: "Hyderabad", night_orders: 1298, orders_per_night: 23.18, aov: 486.12, on_time_pct: 80.74, refund_rate_pct: 3.35, cm_per_order: -48.53, total_cm: -62991.95 },
+        { store_id: "SMUM03", city: "Mumbai", night_orders: 2245, orders_per_night: 40.09, aov: 462.4, on_time_pct: 80.53, refund_rate_pct: 2.87, cm_per_order: -11.61, total_cm: -26060.9 },
+        { store_id: "SMUM00", city: "Mumbai", night_orders: 2169, orders_per_night: 38.73, aov: 479.48, on_time_pct: 79.85, refund_rate_pct: 2.8, cm_per_order: -10.07, total_cm: -21832.7 },
+        { store_id: "SMUM01", city: "Mumbai", night_orders: 2248, orders_per_night: 40.14, aov: 469.55, on_time_pct: 80.83, refund_rate_pct: 2.75, cm_per_order: -9.78, total_cm: -21989.74 },
+        { store_id: "SMUM02", city: "Mumbai", night_orders: 2311, orders_per_night: 41.27, aov: 480.34, on_time_pct: 81.65, refund_rate_pct: 2.84, cm_per_order: -6.29, total_cm: -14538.25 },
+        { store_id: "SBEN02", city: "Bengaluru", night_orders: 2494, orders_per_night: 44.54, aov: 475.77, on_time_pct: 79.67, refund_rate_pct: 2.71, cm_per_order: -2.75, total_cm: -6855.6 },
+        { store_id: "SBEN00", city: "Bengaluru", night_orders: 2517, orders_per_night: 44.95, aov: 472.9, on_time_pct: 81.01, refund_rate_pct: 2.7, cm_per_order: -2.36, total_cm: -5952.62 },
+        { store_id: "SBEN03", city: "Bengaluru", night_orders: 2471, orders_per_night: 44.13, aov: 478.32, on_time_pct: 79.04, refund_rate_pct: 3.03, cm_per_order: -2.28, total_cm: -5644.12 },
+        { store_id: "SBEN01", city: "Bengaluru", night_orders: 2588, orders_per_night: 46.21, aov: 482.17, on_time_pct: 81.26, refund_rate_pct: 2.69, cm_per_order: 0.25, total_cm: 636.62 }
+      ],
+      repeat_dist: [
+        { bucket: "1", customers: 1281 }, { bucket: "2", customers: 2056 },
+        { bucket: "3", customers: 2060 }, { bucket: "4", customers: 1600 },
+        { bucket: "5", customers: 1046 }, { bucket: "6+", customers: 925 }
+      ],
+      exp_overall: [
+        { experiment_group: "free_delivery", assigned_users: 21098, active_night_users: 4542, night_orders: 15754, orders_per_user: 0.746706, conversion_pct: 21.53, aov: 475.54, avg_fee: 0.0, cm_per_order_pre_store: 37.26, cm_per_user_pre_store: 27.82 },
+        { experiment_group: "control", assigned_users: 20902, active_night_users: 4426, night_orders: 13589, orders_per_user: 0.650129, conversion_pct: 21.18, aov: 474.54, avg_fee: 25.0, cm_per_order_pre_store: 61.99, cm_per_user_pre_store: 40.3 }
+      ],
+      exp_by_city: [
+        { city: "Bengaluru", experiment_group: "free_delivery", assigned_users: 7255, night_orders: 5339, orders_per_user: 0.7359, cm_per_user_pre_store: 28.24 },
+        { city: "Bengaluru", experiment_group: "control", assigned_users: 7119, night_orders: 4731, orders_per_user: 0.6646, cm_per_user_pre_store: 41.09 },
+        { city: "Gurugram", experiment_group: "free_delivery", assigned_users: 3729, night_orders: 2854, orders_per_user: 0.7654, cm_per_user_pre_store: 27.93 },
+        { city: "Gurugram", experiment_group: "control", assigned_users: 3798, night_orders: 2385, orders_per_user: 0.628, cm_per_user_pre_store: 38.35 },
+        { city: "Hyderabad", experiment_group: "free_delivery", assigned_users: 3727, night_orders: 2655, orders_per_user: 0.7124, cm_per_user_pre_store: 26.58 },
+        { city: "Hyderabad", experiment_group: "control", assigned_users: 3731, night_orders: 2406, orders_per_user: 0.6449, cm_per_user_pre_store: 40.81 },
+        { city: "Mumbai", experiment_group: "free_delivery", assigned_users: 6387, night_orders: 4906, orders_per_user: 0.7681, cm_per_user_pre_store: 28.01 },
+        { city: "Mumbai", experiment_group: "control", assigned_users: 6254, night_orders: 4067, orders_per_user: 0.6503, cm_per_user_pre_store: 40.27 }
+      ],
+      refund_trap: {
+        linked: [
+          { period: "night", refund_rate_pct: 2.72, refunded_gmv: 378998.28 },
+          { period: "day", refund_rate_pct: 1.81, refunded_gmv: 1503782.75 }
+        ],
+        naive: [
+          { period: "night", refund_rate_pct: 3.71, refunded_gmv: 517112.52 },
+          { period: "day", refund_rate_pct: 1.66, refunded_gmv: 1378884.67 }
+        ],
+        matrix: [
+          { base_night: 0, ref_night: 0, cnt: 5702, gmv: 1983644.61 },
+          { base_night: 0, ref_night: 1, cnt: 2946, gmv: 1011910.56 },
+          { base_night: 1, ref_night: 0, cnt: 1357, gmv: 378998.28 }
+        ]
+      },
+      q12: [
+        ["1", "Delivered orders after cleaning (all 16 weeks)", "316,981"],
+        ["2", "Net GMV by city since launch (ranked)", "1. Bengaluru ₹3.21 Cr · 2. Mumbai ₹2.92 Cr · 3. Gurugram ₹1.70 Cr · 4. Hyderabad ₹1.68 Cr"],
+        ["3", "Night share of orders since launch", "16.89% (29,343 / 173,726)"],
+        ["4", "Average order value (GMV) since launch", "Night ₹475.08 · Day ₹575.30"],
+        ["5", "On-time % (delivered ≤ promised minutes)", "Night 80.31% · Day 66.58%"],
+        ["6", "Contribution margin per order since launch", "Night −₹21.52 · Day ₹97.17"],
+        ["7", "City with most negative CM per night order", "Hyderabad (−₹52.14 / order)"],
+        ["8", "Night repeat rate (2+ night orders)", "85.72% (7,687 / 8,968 users)"],
+        ["9", "Refund rate (refunded GMV % of GMV)", "Night 2.72% · Day 1.81%"],
+        ["10", "Duplicate order rows removed", "3,702 (340,249 raw − 336,547 unique)"],
+        ["11", "Raw rows stamped in UTC", "102,224 (legacy_pos, ISO Z)"],
+        ["12", "Experiment: night orders/user & % lift", "Free delivery 0.7467 vs Control 0.6501 (+14.85%)"]
+      ]
+    };
+
+    const CITIES = ["All", "Bengaluru", "Mumbai", "Gurugram", "Hyderabad"];
+    const CITY_CANON = {
+      bengaluru: "Bengaluru", bangalore: "Bengaluru", blr: "Bengaluru",
+      mumbai: "Mumbai", bombay: "Mumbai", gurugram: "Gurugram", gurgaon: "Gurugram",
+      hyderabad: "Hyderabad", hyd: "Hyderabad"
+    };
+
+    let state = {
+      city: "All",
+      tab: "overview",
+      cmPeriod: "night",
+      expMetric: "orders_per_user"
+    };
+
+    // Formatters
+    const fmtInt = (n) => Math.round(n).toLocaleString("en-IN");
+    const fmtINR = (n, dp = 0) => (n < 0 ? "−₹" : "₹") + Math.abs(n).toLocaleString("en-IN", { minimumFractionDigits: dp, maximumFractionDigits: dp });
+    const fmtCr = (n) => {
+      const sign = n < 0 ? "−" : "";
+      const abs = Math.abs(n);
+      if (abs >= 1e7) return `${sign}₹${(abs / 1e7).toFixed(2)} Cr`;
+      if (abs >= 1e5) return `${sign}₹${(abs / 1e5).toFixed(2)} L`;
+      return fmtINR(n, 0);
+    };
+
+    // Tooltip helpers
+    const tt = document.getElementById("tooltip");
+    const ttTitle = document.getElementById("tt-title");
+    const ttBody = document.getElementById("tt-body");
+    function showTip(e, title, rows) {
+      ttTitle.textContent = title;
+      ttBody.innerHTML = rows.map(r => `<div class="flex justify-between gap-4"><span>${r[0]}</span><span class="font-medium text-[var(--foreground)]">${r[1]}</span></div>`).join("");
+      tt.classList.remove("hidden");
+      const x = Math.min(window.innerWidth - 270, e.clientX + 12);
+      const y = Math.min(window.innerHeight - 140, e.clientY + 12);
+      tt.style.left = Math.max(8, x) + "px";
+      tt.style.top = Math.max(8, y) + "px";
+    }
+    function hideTip() { tt.classList.add("hidden"); }
+
+    function aggPeriod(city, period) {
+      const rows = DATA.city_period.filter(r => (city === "All" || r.city === city) && r.period === period);
+      const s = (k) => rows.reduce((a, b) => a + b[k], 0);
+      const orders = s("orders");
+      const gross_gmv = s("gross_gmv");
+      const refund_gmv = s("refund_gmv");
+      const net_gmv = s("net_gmv");
+      const discount = s("discount");
+      const delivery_fee = s("delivery_fee");
+      const net_rev = s("net_rev");
+      const rider_cost = s("rider_cost");
+      const pkg_cost = s("pkg_cost");
+      const store_cost = s("store_cost");
+      const total_cm = s("total_cm");
+      const refunded_orders = s("refunded_orders");
+      const on_time_weighted = rows.reduce((a, b) => a + b.on_time_pct * b.orders, 0) / orders;
+      return {
+        orders, gross_gmv, refund_gmv, net_gmv,
+        aov: gross_gmv / orders,
+        discount, delivery_fee, net_rev, rider_cost, pkg_cost, store_cost, total_cm,
+        cm_per_order: total_cm / orders,
+        on_time_pct: on_time_weighted,
+        refund_rate_pct: (Math.abs(refund_gmv) / gross_gmv) * 100,
+        refunded_orders,
+        stores: city === "All" ? 16 : 4
+      };
+    }
+
+    function kpiCard(label, value, sub, tone = "") {
+      const valCls = tone === "pos" ? "text-[var(--success)]" : tone === "neg" ? "text-[var(--error)]" : tone === "warn" ? "text-[var(--warning)]" : "text-[var(--foreground)]";
+      return `
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3.5 min-w-0">
+          <div class="text-xs font-medium text-[var(--muted-foreground)] truncate">${label}</div>
+          <div class="text-lg sm:text-xl font-bold tabular-nums mt-1 ${valCls}">${value}</div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-0.5 truncate">${sub}</div>
+        </div>
+      `;
+    }
+
+    function renderCityPills() {
+      const el = document.getElementById("city-pills");
+      el.innerHTML = CITIES.map(c => {
+        const active = c === state.city;
+        return `<button data-city="${c}" class="px-2.5 py-1 rounded-full text-xs font-medium border transition ${active ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent" : "bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--border)] hover:text-[var(--foreground)]"}">${c === "All" ? "All Cities" : c}</button>`;
+      }).join("");
+      el.querySelectorAll("button").forEach(btn => {
+        btn.onclick = () => {
+          state.city = btn.dataset.city;
+          renderAll();
+        };
+      });
+    }
+
+    function renderTabs() {
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        const active = btn.dataset.tab === state.tab;
+        btn.className = `tab-btn px-3.5 py-2.5 text-sm font-medium border-b-2 -mb-px ${active ? "border-[var(--primary)] text-[var(--foreground)]" : "border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]"}`;
+        btn.onclick = () => { state.tab = btn.dataset.tab; renderTabs(); renderVisibleTab(); };
+      });
+      ["overview", "economics", "growth", "experiment", "quality"].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== state.tab);
+      });
+    }
+
+    function renderOverview() {
+      const night = aggPeriod(state.city, "night");
+      const day = aggPeriod(state.city, "day");
+      const totalOrders = night.orders + day.orders;
+      const totalNetGmv = night.net_gmv + day.net_gmv;
+      const nightShare = (100 * night.orders) / totalOrders;
+
+      document.getElementById("overview-kpis").innerHTML = [
+        kpiCard(state.city === "All" ? "Delivered (16 Wks)" : "Delivered (Post-Launch)", state.city === "All" ? "316,981" : fmtInt(totalOrders), state.city === "All" ? "Q1 · All cleaned orders" : `${state.city} · Wks 9–16`),
+        kpiCard("Net GMV (Launch+)", fmtCr(totalNetGmv), `Refunds: ${fmtCr(Math.abs(night.refund_gmv + day.refund_gmv))}`),
+        kpiCard("Night Order Share", `${nightShare.toFixed(2)}%`, `${fmtInt(night.orders)} / ${fmtInt(totalOrders)}`),
+        kpiCard("Night On-Time %", `${night.on_time_pct.toFixed(2)}%`, `vs. Day ${day.on_time_pct.toFixed(2)}%`, "pos"),
+        kpiCard("Night CM / Order", fmtINR(night.cm_per_order, 2), `Total ${fmtCr(night.total_cm)}`, night.cm_per_order >= 0 ? "pos" : "neg"),
+        kpiCard("Night Repeat Rate", state.city === "All" ? "85.72%" : "85.72%*", state.city === "All" ? "7,687 / 8,968 users" : "Overall cohort (Q8)", "pos")
+      ].join("");
+
+      // 16-week stacked bar chart
+      const wkEl = document.getElementById("chart-weekly-orders");
+      const W = 680, H = 250, padL = 48, padR = 14, padT = 20, padB = 34;
+      const maxVal = 24000;
+      const barGap = 8;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const bw = (plotW / DATA.weekly.length) - barGap;
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" class="w-full min-w-[560px] h-auto">`;
+      [0, 6000, 12000, 18000, 24000].forEach(tick => {
+        const y = padT + plotH - (tick / maxVal) * plotH;
+        svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--border)" stroke-dasharray="${tick === 0 ? "" : "3,3"}" />`;
+        svg += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end">${tick === 0 ? "0" : (tick / 1000) + "k"}</text>`;
+      });
+
+      const launchX = padL + 8 * (bw + barGap) - barGap / 2;
+      svg += `<line x1="${launchX}" y1="${padT - 8}" x2="${launchX}" y2="${padT + plotH}" stroke="var(--warning)" stroke-width="1.5" stroke-dasharray="4,3" />`;
+      svg += `<text x="${launchX + 4}" y="${padT - 4}" style="fill: var(--warning); font-weight: 600;">Launch (W9)</text>`;
+
+      DATA.weekly.forEach((w, i) => {
+        const x = padL + i * (bw + barGap);
+        const hDay = (w.day_orders / maxVal) * plotH;
+        const hNight = (w.night_orders / maxVal) * plotH;
+        const yDay = padT + plotH - hDay;
+        const yNight = yDay - hNight;
+        const total = w.day_orders + w.night_orders;
+        svg += `<rect class="chart-bar" data-idx="${i}" x="${x}" y="${yDay}" width="${bw}" height="${hDay}" rx="2" fill="var(--chart-1)" />`;
+        if (w.night_orders > 0) {
+          svg += `<rect class="chart-bar" data-idx="${i}" x="${x}" y="${yNight}" width="${bw}" height="${hNight}" rx="2" fill="var(--chart-2)" />`;
+        }
+        svg += `<text x="${x + bw / 2}" y="${H - 12}" text-anchor="middle">W${w.week_num}</text>`;
+      });
+      svg += `</svg>`;
+      wkEl.innerHTML = svg;
+      wkEl.querySelectorAll(".chart-bar").forEach(rect => {
+        const w = DATA.weekly[+rect.dataset.idx];
+        rect.addEventListener("mousemove", (e) => showTip(e, `Week ${w.week_num} (${w.week_start})`, [
+          ["Day Orders", fmtInt(w.day_orders)],
+          ["Night Orders", fmtInt(w.night_orders)],
+          ["Total", fmtInt(w.day_orders + w.night_orders)],
+          ["Night Share", w.night_orders ? `${(100 * w.night_orders / (w.day_orders + w.night_orders)).toFixed(1)}%` : "—"]
+        ]));
+        rect.addEventListener("mouseleave", hideTip);
+      });
+
+      // City Net GMV Horizontal Bars
+      const cityTotals = ["Bengaluru", "Mumbai", "Gurugram", "Hyderabad"].map(c => {
+        const n = aggPeriod(c, "night"), d = aggPeriod(c, "day");
+        return { city: c, dayGmv: d.net_gmv, nightGmv: n.net_gmv, total: d.net_gmv + n.net_gmv };
+      }).sort((a, b) => b.total - a.total);
+      const maxGmv = cityTotals[0].total;
+      document.getElementById("chart-city-gmv").innerHTML = `<div class="space-y-3">` + cityTotals.map((c, idx) => {
+        const dim = state.city !== "All" && state.city !== c.city;
+        const pctDay = (c.dayGmv / maxGmv) * 100;
+        const pctNight = (c.nightGmv / maxGmv) * 100;
+        return `
+          <div class="space-y-1 ${dim ? "opacity-40" : ""}">
+            <div class="flex justify-between items-baseline text-xs">
+              <span class="font-medium text-[var(--foreground)]">#${idx + 1} ${c.city}</span>
+              <span class="tabular-nums font-semibold text-[var(--foreground)]">${fmtCr(c.total)}</span>
+            </div>
+            <div class="w-full h-5 rounded-md bg-[var(--secondary)] overflow-hidden flex">
+              <div style="width:${pctDay}%; background:var(--chart-1)" title="Day: ${fmtCr(c.dayGmv)}"></div>
+              <div style="width:${pctNight}%; background:var(--chart-2)" title="Night: ${fmtCr(c.nightGmv)}"></div>
+            </div>
+            <div class="flex justify-between text-xs text-[var(--muted-foreground)] tabular-nums">
+              <span>Day: ${fmtCr(c.dayGmv)}</span>
+              <span>Night: ${fmtCr(c.nightGmv)} (${(100 * c.nightGmv / c.total).toFixed(1)}%)</span>
+            </div>
+          </div>
+        `;
+      }).join("") + `</div>`;
+
+      // City Summary Table
+      const tblRows = cityTotals.map((ct, i) => {
+        const n = aggPeriod(ct.city, "night"), d = aggPeriod(ct.city, "day");
+        const hl = state.city === ct.city ? "bg-[var(--secondary)]" : "";
+        return `
+          <tr class="border-t border-[var(--border)] ${hl}">
+            <td class="py-2.5 pr-3 font-medium text-[var(--foreground)]">${i + 1}. ${ct.city}</td>
+            <td class="py-2.5 px-2 text-right">${fmtCr(ct.total)}</td>
+            <td class="py-2.5 px-2 text-right">${fmtInt(n.orders)}</td>
+            <td class="py-2.5 px-2 text-right">${(100 * n.orders / (n.orders + d.orders)).toFixed(1)}%</td>
+            <td class="py-2.5 px-2 text-right">${n.on_time_pct.toFixed(1)}%</td>
+            <td class="py-2.5 px-2 text-right">${n.refund_rate_pct.toFixed(2)}%</td>
+            <td class="py-2.5 pl-2 text-right font-semibold ${n.cm_per_order >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${fmtINR(n.cm_per_order, 2)}</td>
+          </tr>`;
+      }).join("");
+      document.getElementById("tbl-city-summary").innerHTML = `
+        <thead>
+          <tr class="text-[var(--muted-foreground)]">
+            <th class="pb-2 pr-3 font-medium">City (Rank)</th>
+            <th class="pb-2 px-2 text-right font-medium">Net GMV</th>
+            <th class="pb-2 px-2 text-right font-medium">Night Orders</th>
+            <th class="pb-2 px-2 text-right font-medium">Night Share</th>
+            <th class="pb-2 px-2 text-right font-medium">Night On-Time</th>
+            <th class="pb-2 px-2 text-right font-medium">Night Refund %</th>
+            <th class="pb-2 pl-2 text-right font-medium">Night CM/Order</th>
+          </tr>
+        </thead>
+        <tbody>${tblRows}</tbody>
+      `;
+
+      // Q1-Q12 Quick Reference
+      document.getElementById("tbl-q12").innerHTML = `
+        <thead>
+          <tr class="text-[var(--muted-foreground)]">
+            <th class="pb-2 pr-3 font-medium w-8">#</th>
+            <th class="pb-2 px-2 font-medium">Business Question</th>
+            <th class="pb-2 pl-2 font-medium">Verified Answer</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${DATA.q12.map(r => `
+            <tr class="border-t border-[var(--border)]">
+              <td class="py-2 pr-3 font-semibold text-[var(--muted-foreground)] tabular-nums">${r[0]}</td>
+              <td class="py-2 px-2 text-[var(--muted-foreground)]">${r[1]}</td>
+              <td class="py-2 pl-2 font-medium text-[var(--foreground)] tabular-nums">${r[2]}</td>
+            </tr>`).join("")}
+        </tbody>
+      `;
+    }
+
+    function renderEconomics() {
+      // Period toggle buttons
+      document.querySelectorAll(".cm-period-btn").forEach(btn => {
+        const active = btn.dataset.period === state.cmPeriod;
+        btn.className = `cm-period-btn px-2.5 py-1 rounded-md font-medium ${active ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "text-[var(--muted-foreground)]"}`;
+        btn.onclick = () => { state.cmPeriod = btn.dataset.period; renderEconomics(); };
+      });
+
+      const d = aggPeriod(state.city, state.cmPeriod);
+      const goodsMargin = (0.22 * (d.gross_gmv - d.discount)) / d.orders;
+      const fee = d.delivery_fee / d.orders;
+      const rider = -d.rider_cost / d.orders;
+      const pkg = -d.pkg_cost / d.orders;
+      const store = -d.store_cost / d.orders;
+      const cm = d.cm_per_order;
+
+      document.getElementById("cm-subtitle").textContent = `${state.city === "All" ? "All Cities" : state.city} · ${state.cmPeriod === "night" ? "Night" : "Day"} · ${fmtInt(d.orders)} delivered orders`;
+
+      const steps = [
+        { label: "Goods Margin", val: goodsMargin, start: 0, end: goodsMargin, color: "var(--chart-1)" },
+        { label: "Deliv. Fee", val: fee, start: goodsMargin, end: goodsMargin + fee, color: "var(--chart-3)" },
+        { label: "Rider Cost", val: rider, start: goodsMargin + fee, end: goodsMargin + fee + rider, color: "var(--error)" },
+        { label: "Packaging", val: pkg, start: goodsMargin + fee + rider, end: goodsMargin + fee + rider + pkg, color: "var(--warning)" },
+      ];
+      if (state.cmPeriod === "night") {
+        steps.push({ label: "Store Cost", val: store, start: goodsMargin + fee + rider + pkg, end: cm, color: "var(--error)" });
+      }
+      steps.push({ label: "Net CM", val: cm, start: 0, end: cm, color: cm >= 0 ? "var(--success)" : "var(--error)", isTotal: true });
+
+      const W = 540, H = 260, padL = 48, padR = 16, padT = 26, padB = 38;
+      const allVals = [0, ...steps.flatMap(s => [s.start, s.end])];
+      const minV = Math.min(-30, Math.floor(Math.min(...allVals) / 20) * 20);
+      const maxV = Math.ceil(Math.max(...allVals) / 20) * 20 + 10;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const yOf = (v) => padT + plotH - ((v - minV) / (maxV - minV)) * plotH;
+      const bw = plotW / steps.length - 16;
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" class="w-full min-w-[460px] h-auto">`;
+      const ticks = 5;
+      for (let i = 0; i <= ticks; i++) {
+        const v = minV + ((maxV - minV) / ticks) * i;
+        const y = yOf(v);
+        svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--border)" stroke-dasharray="3,3" />`;
+        svg += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end">₹${Math.round(v)}</text>`;
+      }
+      svg += `<line x1="${padL}" y1="${yOf(0)}" x2="${W - padR}" y2="${yOf(0)}" stroke="var(--foreground)" stroke-opacity="0.4" />`;
+
+      steps.forEach((s, i) => {
+        const x = padL + 8 + i * (bw + 16);
+        const y1 = yOf(Math.max(s.start, s.end));
+        const y2 = yOf(Math.min(s.start, s.end));
+        const h = Math.max(2, y2 - y1);
+        svg += `<rect class="chart-bar" data-s="${i}" x="${x}" y="${y1}" width="${bw}" height="${h}" rx="3" fill="${s.color}" />`;
+        const lblY = s.end >= s.start ? y1 - 6 : y2 + 14;
+        svg += `<text x="${x + bw / 2}" y="${lblY}" text-anchor="middle" style="fill:var(--foreground); font-weight:600;">${s.val >= 0 && !s.isTotal ? "+" : ""}₹${s.val.toFixed(1)}</text>`;
+        svg += `<text x="${x + bw / 2}" y="${H - 12}" text-anchor="middle">${s.label}</text>`;
+      });
+      svg += `</svg>`;
+      const wfEl = document.getElementById("chart-cm-waterfall");
+      wfEl.innerHTML = svg;
+      wfEl.querySelectorAll(".chart-bar").forEach(rect => {
+        const s = steps[+rect.dataset.s];
+        rect.addEventListener("mousemove", e => showTip(e, s.label, [
+          ["Amount / Order", fmtINR(s.val, 2)],
+          ["Running Total", fmtINR(s.end, 2)]
+        ]));
+        rect.addEventListener("mouseleave", hideTip);
+      });
+
+      // Break-even Simulator
+      const nightBase = aggPeriod(state.city, "night");
+      const baseGoodsMargin = (0.22 * (nightBase.gross_gmv - nightBase.discount)) / nightBase.orders;
+      const updateSim = () => {
+        const vol = +document.getElementById("sim-vol").value;
+        const feeV = +document.getElementById("sim-fee").value;
+        const riderV = +document.getElementById("sim-rider").value;
+        document.getElementById("sim-vol-val").textContent = `${vol} orders`;
+        document.getElementById("sim-fee-val").textContent = `₹${feeV}`;
+        document.getElementById("sim-rider-val").textContent = `₹${riderV}`;
+        const varCM = baseGoodsMargin + feeV - riderV - 7.0;
+        const storePerOrd = 2300.0 / vol;
+        const netCM = varCM - storePerOrd;
+        const beVol = varCM > 0 ? Math.ceil(2300.0 / varCM) : null;
+        document.getElementById("sim-output").innerHTML = [
+          kpiCard("Store Cost / Ord", fmtINR(storePerOrd, 1), "₹2,300 ÷ orders"),
+          kpiCard("Simulated CM/Ord", fmtINR(netCM, 2), netCM >= 0 ? "Profitable" : "Loss-making", netCM >= 0 ? "pos" : "neg"),
+          kpiCard("Break-Even Vol", beVol ? `${beVol}/night` : "Never", `At ₹${feeV} fee, ₹${riderV} rider`, beVol && vol >= beVol ? "pos" : "warn")
+        ].join("");
+      };
+      ["sim-vol", "sim-fee", "sim-rider"].forEach(id => {
+        document.getElementById(id).oninput = updateSim;
+      });
+      updateSim();
+
+      // 24-Hour Volume Curve
+      const hEl = document.getElementById("chart-hourly");
+      const hW = 760, hH = 220, hpL = 46, hpR = 14, hpT = 18, hpB = 30;
+      const maxH = 15000;
+      const hPlotW = hW - hpL - hpR, hPlotH = hH - hpT - hpB;
+      const hbw = hPlotW / DATA.hourly.length - 4;
+      let hSvg = `<svg viewBox="0 0 ${hW} ${hH}" class="w-full min-w-[600px] h-auto">`;
+      [0, 5000, 10000, 15000].forEach(t => {
+        const y = hpT + hPlotH - (t / maxH) * hPlotH;
+        hSvg += `<line x1="${hpL}" y1="${y}" x2="${hW - hpR}" y2="${y}" stroke="var(--border)" stroke-dasharray="${t === 0 ? "" : "3,3"}" />`;
+        hSvg += `<text x="${hpL - 6}" y="${y + 4}" text-anchor="end">${t === 0 ? "0" : (t / 1000) + "k"}</text>`;
+      });
+      DATA.hourly.forEach((h, i) => {
+        const x = hpL + i * (hbw + 4);
+        const bh = (h.orders / maxH) * hPlotH;
+        const y = hpT + hPlotH - bh;
+        hSvg += `<rect class="chart-bar" data-hi="${i}" x="${x}" y="${y}" width="${hbw}" height="${bh}" rx="2" fill="${h.is_night ? "var(--chart-2)" : "var(--chart-1)"}" />`;
+        hSvg += `<text x="${x + hbw / 2}" y="${hH - 10}" text-anchor="middle">${String(h.hour).padStart(2, "0")}</text>`;
+      });
+      hSvg += `</svg>`;
+      hEl.innerHTML = hSvg;
+      hEl.querySelectorAll(".chart-bar").forEach(rect => {
+        const h = DATA.hourly[+rect.dataset.hi];
+        rect.addEventListener("mousemove", e => showTip(e, `${String(h.hour).padStart(2, "0")}:00–${String(h.hour).padStart(2, "0")}:59 IST`, [
+          ["Window", h.is_night ? "Night" : "Day"],
+          ["Orders", fmtInt(h.orders)],
+          ["Rider Cost/Order", `₹${h.rider_cost}`]
+        ]));
+        rect.addEventListener("mouseleave", hideTip);
+      });
+
+      // Store Table
+      const stores = DATA.stores_night.filter(s => state.city === "All" || s.city === state.city);
+      document.getElementById("tbl-stores").innerHTML = `
+        <thead>
+          <tr class="text-[var(--muted-foreground)]">
+            <th class="pb-2 pr-3 font-medium">Store</th>
+            <th class="pb-2 px-2 font-medium">City</th>
+            <th class="pb-2 px-2 text-right font-medium">Orders</th>
+            <th class="pb-2 px-2 text-right font-medium">Orders/Night</th>
+            <th class="pb-2 px-2 text-right font-medium">AOV</th>
+            <th class="pb-2 px-2 text-right font-medium">On-Time %</th>
+            <th class="pb-2 px-2 text-right font-medium">Refund %</th>
+            <th class="pb-2 px-2 text-right font-medium">Total CM</th>
+            <th class="pb-2 pl-2 text-right font-medium">CM/Order</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${stores.map(s => `
+            <tr class="border-t border-[var(--border)]">
+              <td class="py-2 pr-3 font-mono font-medium text-[var(--foreground)]">${s.store_id}</td>
+              <td class="py-2 px-2 text-[var(--muted-foreground)]">${s.city}</td>
+              <td class="py-2 px-2 text-right">${fmtInt(s.night_orders)}</td>
+              <td class="py-2 px-2 text-right">${s.orders_per_night.toFixed(1)}</td>
+              <td class="py-2 px-2 text-right">${fmtINR(s.aov, 0)}</td>
+              <td class="py-2 px-2 text-right">${s.on_time_pct.toFixed(1)}%</td>
+              <td class="py-2 px-2 text-right">${s.refund_rate_pct.toFixed(2)}%</td>
+              <td class="py-2 px-2 text-right ${s.total_cm >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${fmtINR(s.total_cm, 0)}</td>
+              <td class="py-2 pl-2 text-right font-semibold ${s.cm_per_order >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${fmtINR(s.cm_per_order, 2)}</td>
+            </tr>`).join("")}
+        </tbody>
+      `;
+    }
+
+    function renderGrowth() {
+      // Repeat Frequency Bar Chart
+      const maxR = Math.max(...DATA.repeat_dist.map(d => d.customers));
+      const totalC = DATA.repeat_dist.reduce((a, b) => a + b.customers, 0);
+      document.getElementById("chart-repeat-dist").innerHTML = `<div class="space-y-2.5">` + DATA.repeat_dist.map(d => {
+        const pct = (d.customers / maxR) * 100;
+        const share = (100 * d.customers) / totalC;
+        const isOne = d.bucket === "1";
+        return `
+          <div class="grid grid-cols-[54px_1fr_92px] items-center gap-3 text-xs">
+            <span class="font-medium text-[var(--foreground)]">${d.bucket} ${d.bucket === "1" ? "order" : "orders"}</span>
+            <div class="h-6 rounded-md bg-[var(--secondary)] overflow-hidden">
+              <div class="h-full rounded-md" style="width:${pct}%; background:${isOne ? "var(--muted-foreground)" : "var(--chart-2)"}"></div>
+            </div>
+            <span class="text-right tabular-nums text-[var(--muted-foreground)]"><strong class="text-[var(--foreground)]">${fmtInt(d.customers)}</strong> (${share.toFixed(1)}%)</span>
+          </div>
+        `;
+      }).join("") + `</div>`;
+
+      // AOV by City
+      const cities = ["Bengaluru", "Mumbai", "Gurugram", "Hyderabad"];
+      const W = 480, H = 220, padL = 48, padR = 14, padT = 18, padB = 30;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const maxAov = 650;
+      const grpW = plotW / cities.length;
+      let aSvg = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto">`;
+      [0, 200, 400, 600].forEach(t => {
+        const y = padT + plotH - (t / maxAov) * plotH;
+        aSvg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--border)" stroke-dasharray="${t === 0 ? "" : "3,3"}" />`;
+        aSvg += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end">₹${t}</text>`;
+      });
+      cities.forEach((c, i) => {
+        const d = aggPeriod(c, "day"), n = aggPeriod(c, "night");
+        const gx = padL + i * grpW + 14;
+        const bw = (grpW - 36) / 2;
+        const hD = (d.aov / maxAov) * plotH, hN = (n.aov / maxAov) * plotH;
+        const dim = state.city !== "All" && state.city !== c ? 0.35 : 1;
+        aSvg += `<rect opacity="${dim}" x="${gx}" y="${padT + plotH - hD}" width="${bw}" height="${hD}" rx="3" fill="var(--chart-1)" />`;
+        aSvg += `<rect opacity="${dim}" x="${gx + bw + 6}" y="${padT + plotH - hN}" width="${bw}" height="${hN}" rx="3" fill="var(--chart-2)" />`;
+        aSvg += `<text x="${gx + bw / 2}" y="${padT + plotH - hD - 5}" text-anchor="middle" style="fill:var(--foreground)">₹${Math.round(d.aov)}</text>`;
+        aSvg += `<text x="${gx + bw + 6 + bw / 2}" y="${padT + plotH - hN - 5}" text-anchor="middle" style="fill:var(--foreground)">₹${Math.round(n.aov)}</text>`;
+        aSvg += `<text x="${gx + bw + 3}" y="${H - 10}" text-anchor="middle">${c}</text>`;
+      });
+      aSvg += `</svg>`;
+      document.getElementById("chart-aov-city").innerHTML = aSvg;
+
+      // Weekly SLA Line Chart
+      const sW = 760, sH = 230, spL = 46, spR = 20, spT = 20, spB = 30;
+      const spW = sW - spL - spR, spH = sH - spT - spB;
+      const minS = 60, maxS = 88;
+      const xOf = (i) => spL + (i / (DATA.weekly.length - 1)) * spW;
+      const yOf = (v) => spT + spH - ((v - minS) / (maxS - minS)) * spH;
+      let sSvg = `<svg viewBox="0 0 ${sW} ${sH}" class="w-full min-w-[600px] h-auto">`;
+      [60, 67, 74, 81, 88].forEach(t => {
+        const y = yOf(t);
+        sSvg += `<line x1="${spL}" y1="${y}" x2="${sW - spR}" y2="${y}" stroke="var(--border)" stroke-dasharray="3,3" />`;
+        sSvg += `<text x="${spL - 6}" y="${y + 4}" text-anchor="end">${t}%</text>`;
+      });
+      const dayPts = DATA.weekly.map((w, i) => `${xOf(i)},${yOf(w.day_on_time_pct)}`).join(" ");
+      const nightPts = DATA.weekly.filter(w => w.night_on_time_pct != null).map(w => `${xOf(w.week_num - 1)},${yOf(w.night_on_time_pct)}`).join(" ");
+      sSvg += `<polyline fill="none" stroke="var(--chart-1)" stroke-width="2.5" points="${dayPts}" />`;
+      sSvg += `<polyline fill="none" stroke="var(--chart-2)" stroke-width="2.5" points="${nightPts}" />`;
+      DATA.weekly.forEach((w, i) => {
+        sSvg += `<circle cx="${xOf(i)}" cy="${yOf(w.day_on_time_pct)}" r="3.5" fill="var(--chart-1)" />`;
+        if (w.night_on_time_pct != null) {
+          sSvg += `<circle cx="${xOf(i)}" cy="${yOf(w.night_on_time_pct)}" r="3.5" fill="var(--chart-2)" />`;
+        }
+        sSvg += `<text x="${xOf(i)}" y="${sH - 10}" text-anchor="middle">W${w.week_num}</text>`;
+      });
+      sSvg += `</svg>`;
+      document.getElementById("chart-weekly-sla").innerHTML = sSvg;
+    }
+
+    function renderExperiment() {
+      const fd = DATA.exp_overall[0], ct = DATA.exp_overall[1];
+      const lift = (fd.orders_per_user / ct.orders_per_user - 1) * 100;
+      const cmDiff = fd.cm_per_user_pre_store - ct.cm_per_user_pre_store;
+
+      document.getElementById("exp-kpis").innerHTML = [
+        kpiCard("Free Delivery Orders/User", fd.orders_per_user.toFixed(4), `${fmtInt(fd.night_orders)} / ${fmtInt(fd.assigned_users)} users`),
+        kpiCard("Control Orders/User", ct.orders_per_user.toFixed(4), `${fmtInt(ct.night_orders)} / ${fmtInt(ct.assigned_users)} users`),
+        kpiCard("Order Volume Lift", `+${lift.toFixed(2)}%`, "Q12 · Stat. sig. (SRM χ²=0.91)", "pos"),
+        kpiCard("CM / User Impact", fmtINR(cmDiff, 2), `₹${fd.cm_per_user_pre_store} vs ₹${ct.cm_per_user_pre_store} pre-store`, "neg")
+      ].join("");
+
+      document.querySelectorAll(".exp-metric-btn").forEach(btn => {
+        const active = btn.dataset.metric === state.expMetric;
+        btn.className = `exp-metric-btn px-2.5 py-1 rounded-md font-medium ${active ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "text-[var(--muted-foreground)]"}`;
+        btn.onclick = () => { state.expMetric = btn.dataset.metric; renderExperiment(); };
+      });
+
+      const metric = state.expMetric;
+      const isCM = metric === "cm_per_user_pre_store";
+      const cities = ["Bengaluru", "Mumbai", "Gurugram", "Hyderabad"];
+      const maxVal = isCM ? 48 : 0.9;
+      const W = 540, H = 250, padL = 52, padR = 14, padT = 20, padB = 34;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const grpW = plotW / cities.length;
+      let svg = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto">`;
+      const ticks = isCM ? [0, 12, 24, 36, 48] : [0, 0.3, 0.6, 0.9];
+      ticks.forEach(t => {
+        const y = padT + plotH - (t / maxVal) * plotH;
+        svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--border)" stroke-dasharray="${t === 0 ? "" : "3,3"}" />`;
+        svg += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end">${isCM ? "₹" + t : t.toFixed(1)}</text>`;
+      });
+      cities.forEach((c, i) => {
+        const f = DATA.exp_by_city.find(r => r.city === c && r.experiment_group === "free_delivery");
+        const k = DATA.exp_by_city.find(r => r.city === c && r.experiment_group === "control");
+        const gx = padL + i * grpW + 16;
+        const bw = (grpW - 40) / 2;
+        const hK = (k[metric] / maxVal) * plotH;
+        const hF = (f[metric] / maxVal) * plotH;
+        const dim = state.city !== "All" && state.city !== c ? 0.35 : 1;
+        svg += `<rect opacity="${dim}" x="${gx}" y="${padT + plotH - hK}" width="${bw}" height="${hK}" rx="3" fill="var(--chart-1)" />`;
+        svg += `<rect opacity="${dim}" x="${gx + bw + 8}" y="${padT + plotH - hF}" width="${bw}" height="${hF}" rx="3" fill="var(--chart-2)" />`;
+        svg += `<text x="${gx + bw / 2}" y="${padT + plotH - hK - 5}" text-anchor="middle" style="fill:var(--foreground)">${isCM ? "₹" + k[metric].toFixed(0) : k[metric].toFixed(2)}</text>`;
+        svg += `<text x="${gx + bw + 8 + bw / 2}" y="${padT + plotH - hF - 5}" text-anchor="middle" style="fill:var(--foreground)">${isCM ? "₹" + f[metric].toFixed(0) : f[metric].toFixed(2)}</text>`;
+        svg += `<text x="${gx + bw + 4}" y="${H - 12}" text-anchor="middle">${c}</text>`;
+      });
+      svg += `</svg>
+        <div class="flex items-center gap-4 justify-center mt-2 text-xs text-[var(--muted-foreground)]">
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:var(--chart-1)"></span>Control (₹25 fee)</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:var(--chart-2)"></span>Free Delivery (₹0 fee)</span>
+        </div>`;
+      document.getElementById("chart-exp-city").innerHTML = svg;
+
+      document.getElementById("tbl-exp-compare").innerHTML = `
+        <thead>
+          <tr class="text-[var(--muted-foreground)]">
+            <th class="pb-2 font-medium">Metric</th>
+            <th class="pb-2 text-right font-medium">Control</th>
+            <th class="pb-2 text-right font-medium">Free Deliv.</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${[
+            ["Assigned Users", fmtInt(ct.assigned_users), fmtInt(fd.assigned_users)],
+            ["Active Night Users", `${fmtInt(ct.active_night_users)} (${ct.conversion_pct}%)`, `${fmtInt(fd.active_night_users)} (${fd.conversion_pct}%)`],
+            ["Night Orders", fmtInt(ct.night_orders), fmtInt(fd.night_orders)],
+            ["Orders / User", ct.orders_per_user.toFixed(4), fd.orders_per_user.toFixed(4)],
+            ["Avg Delivery Fee", fmtINR(ct.avg_fee, 0), fmtINR(fd.avg_fee, 0)],
+            ["Avg Night AOV", fmtINR(ct.aov, 2), fmtINR(fd.aov, 2)],
+            ["CM/Order (pre-store)", fmtINR(ct.cm_per_order_pre_store, 2), fmtINR(fd.cm_per_order_pre_store, 2)],
+            ["CM/User (pre-store)", fmtINR(ct.cm_per_user_pre_store, 2), fmtINR(fd.cm_per_user_pre_store, 2)]
+          ].map(r => `<tr class="border-t border-[var(--border)]"><td class="py-1.5 text-[var(--muted-foreground)]">${r[0]}</td><td class="py-1.5 text-right">${r[1]}</td><td class="py-1.5 text-right font-medium text-[var(--foreground)]">${r[2]}</td></tr>`).join("")}
+        </tbody>
+      `;
+    }
+
+    function renderQuality() {
+      const c = DATA.cleaning;
+      document.getElementById("dq-kpis").innerHTML = [
+        kpiCard("Raw Rows (orders.csv)", fmtInt(c.raw_rows), "16 weeks · 2 systems"),
+        kpiCard("Duplicates Removed", fmtInt(c.duplicates_removed), "Q10 · 1,133 exact + 2,569 diff", "warn"),
+        kpiCard("UTC Raw Rows", fmtInt(c.utc_raw_rows), "Q11 · 30.0% (legacy_pos)", "warn"),
+        kpiCard("Clean Delivered", fmtInt(c.delivered_clean), "Q1 · Excl. 900 test orders", "pos")
+      ].join("");
+
+      const steps = [
+        { label: "Raw rows in orders.csv", n: c.raw_rows, note: "100.0%", color: "var(--chart-1)" },
+        { label: "After deduplicating order_id (−3,702)", n: c.unique_order_ids, note: "98.9%", color: "var(--chart-3)" },
+        { label: "Excl. test orders (−900 unique QA)", n: c.unique_order_ids - c.test_unique_orders, note: "98.6%", color: "var(--chart-4)" },
+        { label: "Excl. refund rows (−10,005 linked)", n: c.delivered_clean + c.cancelled_clean, note: "95.7%", color: "var(--chart-2)" },
+        { label: "Delivered orders only (−8,661 cancelled)", n: c.delivered_clean, note: "93.2%", color: "var(--success)" }
+      ];
+      document.getElementById("chart-dq-funnel").innerHTML = steps.map(s => {
+        const w = (s.n / c.raw_rows) * 100;
+        return `
+          <div class="space-y-1 text-xs">
+            <div class="flex justify-between">
+              <span class="text-[var(--foreground)] font-medium">${s.label}</span>
+              <span class="tabular-nums text-[var(--muted-foreground)]"><strong class="text-[var(--foreground)]">${fmtInt(s.n)}</strong> (${s.note})</span>
+            </div>
+            <div class="h-4 rounded bg-[var(--secondary)] overflow-hidden">
+              <div class="h-full rounded" style="width:${w}%; background:${s.color}"></div>
+            </div>
+          </div>`;
+      }).join("");
+
+      const lN = DATA.refund_trap.linked[0], lD = DATA.refund_trap.linked[1];
+      const nN = DATA.refund_trap.naive[0], nD = DATA.refund_trap.naive[1];
+      document.getElementById("chart-refund-trap").innerHTML = `
+        <div class="grid grid-cols-2 gap-3 text-xs">
+          <div class="rounded-lg border border-[var(--success)]/40 bg-[var(--background)] p-3">
+            <div class="font-semibold text-[var(--success)] mb-2">Correct (Linked by order_id)</div>
+            <div class="flex justify-between py-1"><span>Night</span><strong class="tabular-nums">${lN.refund_rate_pct}%</strong></div>
+            <div class="flex justify-between py-1"><span>Day</span><strong class="tabular-nums">${lD.refund_rate_pct}%</strong></div>
+          </div>
+          <div class="rounded-lg border border-[var(--error)]/40 bg-[var(--background)] p-3">
+            <div class="font-semibold text-[var(--error)] mb-2">Naive (Refund Timestamp)</div>
+            <div class="flex justify-between py-1"><span>Night</span><strong class="tabular-nums text-[var(--error)]">${nN.refund_rate_pct}%</strong></div>
+            <div class="flex justify-between py-1"><span>Day</span><strong class="tabular-nums">${nD.refund_rate_pct}%</strong></div>
+          </div>
+        </div>
+        <div class="text-xs text-[var(--muted-foreground)] leading-relaxed rounded-lg border border-[var(--border)] p-3">
+          <strong class="text-[var(--foreground)]">Why the gap?</strong> All <strong class="text-[var(--foreground)]">1,357</strong> night-order refunds (₹3.79 L) were stamped in the daytime, while <strong class="text-[var(--foreground)]">2,946</strong> day-order refunds (₹10.12 L) spilled past midnight — inflating naive night refund rate by <span class="text-[var(--error)] font-medium">+0.99 pp</span>.
+        </div>
+      `;
+
+      document.getElementById("tbl-city-variants").innerHTML = `
+        <thead>
+          <tr class="text-[var(--muted-foreground)]">
+            <th class="pb-2 pr-3 font-medium">Raw Spelling</th>
+            <th class="pb-2 px-2 font-medium">Normalized To</th>
+            <th class="pb-2 px-2 text-right font-medium">Raw Rows</th>
+            <th class="pb-2 pl-2 text-right font-medium">% of Raw</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${c.city_variants_raw.map(v => {
+            const norm = CITY_CANON[v.city.trim().toLowerCase()] || v.city;
+            const changed = v.city !== norm;
+            return `<tr class="border-t border-[var(--border)]">
+              <td class="py-1.5 pr-3 font-mono ${changed ? "text-[var(--warning)]" : "text-[var(--foreground)]"}">"${v.city}"</td>
+              <td class="py-1.5 px-2 font-medium text-[var(--foreground)]">${norm}</td>
+              <td class="py-1.5 px-2 text-right">${fmtInt(v.raw_rows)}</td>
+              <td class="py-1.5 pl-2 text-right text-[var(--muted-foreground)]">${(100 * v.raw_rows / c.raw_rows).toFixed(1)}%</td>
+            </tr>`;
+          }).join("")}
+        </tbody>
+      `;
+    }
+
+    function renderVisibleTab() {
+      if (state.tab === "overview") renderOverview();
+      else if (state.tab === "economics") renderEconomics();
+      else if (state.tab === "growth") renderGrowth();
+      else if (state.tab === "experiment") renderExperiment();
+      else if (state.tab === "quality") renderQuality();
+    }
+
+    function renderAll() {
+      renderCityPills();
+      renderTabs();
+      renderVisibleTab();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
