@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Zippto Night Owl — Analytics Report &amp; CFO Memo</title>
+  <style>
+    @page { size: A4; margin: 14mm 14mm 14mm 14mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #0f172a;
+      background: #ffffff;
+      font-size: 9.5pt;
+      line-height: 1.42;
+      margin: 0;
+      padding: 0;
+    }
+    .page-break { page-break-after: always; }
+    .header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      border-bottom: 2.5px solid #1e3a8a;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    .eyebrow {
+      font-size: 7.5pt;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #1e40af;
+      margin-bottom: 2px;
+    }
+    h1 { font-size: 19pt; margin: 0; color: #0f172a; letter-spacing: -0.02em; }
+    h2 { font-size: 11.5pt; margin: 13px 0 5px 0; color: #1e3a8a; border-bottom: 1px solid #cbd5e1; padding-bottom: 2px; }
+    h3 { font-size: 9.5pt; margin: 8px 0 3px 0; color: #0f172a; }
+    .meta { text-align: right; font-size: 8pt; color: #475569; line-height: 1.4; }
+    .memo-grid {
+      display: grid;
+      grid-template-columns: 74px 1fr;
+      gap: 2px 8px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-left: 3.5px solid #1e3a8a;
+      padding: 7px 11px;
+      border-radius: 4px;
+      font-size: 8.8pt;
+      margin-bottom: 10px;
+    }
+    .memo-grid strong { color: #334155; }
+    .verdict {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 6px;
+      padding: 9px 12px;
+      margin-bottom: 10px;
+      font-size: 9.3pt;
+    }
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin: 10px 0;
+    }
+    .kpi {
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 7px 9px;
+      background: #f8fafc;
+    }
+    .kpi .lbl { font-size: 7.2pt; text-transform: uppercase; letter-spacing: 0.04em; color: #64748b; font-weight: 600; }
+    .kpi .val { font-size: 13.5pt; font-weight: 700; color: #0f172a; margin: 1px 0; font-variant-numeric: tabular-nums; }
+    .kpi .sub { font-size: 7.3pt; color: #475569; }
+    .neg { color: #b91c1c !important; }
+    .pos { color: #15803d !important; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 8pt;
+      margin: 6px 0 8px 0;
+    }
+    th {
+      background: #f1f5f9;
+      color: #334155;
+      font-weight: 700;
+      text-align: left;
+      padding: 4.5px 6px;
+      border-bottom: 1.5px solid #cbd5e1;
+    }
+    td {
+      padding: 4px 6px;
+      border-bottom: 1px solid #e2e8f0;
+      vertical-align: top;
+      font-variant-numeric: tabular-nums;
+    }
+    .r { text-align: right; }
+    .mono { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-size: 7pt; color: #334155; word-break: break-word; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    ul { margin: 4px 0 6px 0; padding-left: 16px; }
+    li { margin-bottom: 3px; }
+    .callout-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; }
+    .action-card {
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 8px 9px;
+      background: #ffffff;
+      font-size: 8.1pt;
+    }
+    .action-card .tag {
+      display: inline-block;
+      font-size: 6.8pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 1px 5px;
+      border-radius: 3px;
+      margin-bottom: 3px;
+    }
+    .tag-red { background: #fee2e2; color: #991b1b; }
+    .tag-amber { background: #fef3c7; color: #92400e; }
+    .tag-green { background: #dcfce7; color: #166534; }
+    .footer {
+      margin-top: 10px;
+      padding-top: 5px;
+      border-top: 1px solid #e2e8f0;
+      font-size: 7.4pt;
+      color: #64748b;
+      display: flex;
+      justify-content: space-between;
+    }
+    .q-table td { padding: 5px 6px; }
+    .q-num { font-weight: 700; color: #1e40af; width: 24px; }
+    .q-ans { font-weight: 600; color: #0f172a; width: 175px; }
+  </style>
+</head>
+<body>
+
+  <!-- ============================ PAGE 1: 1-PAGE CFO MEMO ============================ -->
+  <section class="page-break">
+    <div class="header-bar">
+      <div>
+        <div class="eyebrow">Executive Decision Memo · Page 1 of 4</div>
+        <h1>Zippto Night Owl: Scale, Fix, or Stop?</h1>
+      </div>
+      <div class="meta">
+        <strong>Author:</strong> Prathmesh<br />
+        <strong>Data Window:</strong> 3 Aug – 22 Nov 2026 (16 Weeks)<br />
+        <strong>Launch Date:</strong> 28 Sep 2026, 00:00 IST (56 Nights)
+      </div>
+    </div>
+
+    <div class="memo-grid">
+      <strong>TO:</strong><span>Chief Financial Officer, Zippto</span>
+      <strong>FROM:</strong><span>Data Analytics — Night Owl Post-Launch Review</span>
+      <strong>SUBJECT:</strong><span>Unit Economics, Free-Delivery Experiment &amp; Path to Night Profitability</span>
+      <strong>DECISION:</strong><span><strong>Keep &amp; Restructure</strong> — End blanket free delivery, consolidate HYD/GUR stores (4→2), scale BLR/MUM</span>
+    </div>
+
+    <div class="verdict">
+      <strong>Bottom Line:</strong> Night delivery (00:00–04:00 IST) has proven strong product-market fit — <strong>16.89% order share</strong> (29,343 orders), <strong>85.72% repeat rate</strong>, and <strong>80.31% on-time SLA</strong> — but currently loses <strong>−₹21.52/order</strong> (<strong>−₹6.32 L</strong> over 56 nights; ~−₹41.2 L annualized). The loss is <em>not</em> a demand problem: it is caused by <strong>two fixable levers</strong> — (1) waiving the ₹25 night delivery fee and (2) running 4 night-enabled stores each in lower-density cities. Executing both moves flips Night Owl from loss-making to <strong>profitable within 30 days</strong> without exiting any city.
+    </div>
+
+    <div class="kpi-row">
+      <div class="kpi">
+        <div class="lbl">Night Net GMV (56 Nights)</div>
+        <div class="val">₹1.36 Cr</div>
+        <div class="sub">Gross ₹1.39 Cr · 29,343 orders</div>
+      </div>
+      <div class="kpi">
+        <div class="lbl">Current Night CM / Order</div>
+        <div class="val neg">−₹21.52</div>
+        <div class="sub">vs. Day ₹97.17 · Total −₹6.32 L</div>
+      </div>
+      <div class="kpi">
+        <div class="lbl">Night Fixed Store Cost</div>
+        <div class="val">₹20.61 L</div>
+        <div class="sub">16 stores × 56 nights × ₹2,300</div>
+      </div>
+      <div class="kpi">
+        <div class="lbl">Free-Delivery Lift vs CM</div>
+        <div class="val pos">+14.85%</div>
+        <div class="sub neg">CM/user eroded −₹12.48</div>
+      </div>
+    </div>
+
+    <h2>1. Why Night Loses Money Today (City Unit Economics)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>City</th>
+          <th class="r">Night Orders</th>
+          <th class="r">Orders / Store-Night</th>
+          <th class="r">Avg Net Rev*</th>
+          <th class="r">Store Cost / Ord</th>
+          <th class="r">Current CM / Ord</th>
+          <th class="r">Total 56-Night CM</th>
+          <th class="r">Break-Even Vol†</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Bengaluru</strong> (4 stores)</td>
+          <td class="r">10,070</td>
+          <td class="r">45.0</td>
+          <td class="r">₹114.39</td>
+          <td class="r">₹51.16</td>
+          <td class="r neg"><strong>−₹1.77</strong></td>
+          <td class="r neg">−₹17,816</td>
+          <td class="r">46.6 / store-night</td>
+        </tr>
+        <tr>
+          <td><strong>Mumbai</strong> (4 stores)</td>
+          <td class="r">8,973</td>
+          <td class="r">40.1</td>
+          <td class="r">₹113.01</td>
+          <td class="r">₹57.42</td>
+          <td class="r neg"><strong>−₹9.41</strong></td>
+          <td class="r neg">−₹84,422</td>
+          <td class="r">47.9 / store-night</td>
+        </tr>
+        <tr>
+          <td><strong>Gurugram</strong> (4 stores)</td>
+          <td class="r">5,239</td>
+          <td class="r">23.4</td>
+          <td class="r">₹112.68</td>
+          <td class="r">₹98.34</td>
+          <td class="r neg"><strong>−₹50.65</strong></td>
+          <td class="r neg">−₹2,65,380</td>
+          <td class="r">48.2 / store-night</td>
+        </tr>
+        <tr>
+          <td><strong>Hyderabad</strong> (4 stores)</td>
+          <td class="r">5,061</td>
+          <td class="r">22.6</td>
+          <td class="r">₹114.65</td>
+          <td class="r">₹101.80</td>
+          <td class="r neg"><strong>−₹52.14</strong></td>
+          <td class="r neg">−₹2,63,896</td>
+          <td class="r">46.3 / store-night</td>
+        </tr>
+      </tbody>
+    </table>
+    <p style="font-size:7.3pt; color:#64748b; margin:2px 0 8px 0;">*Net revenue = 22% × (GMV − discount) + delivery fee. Variable cost = ₹58 rider + ₹7 packaging = ₹65/order. †Break-even at current blended ₹11.56 fee; restoring the ₹25 control fee lowers break-even from <strong>47.2 → 37.1 orders/store-night</strong>. Note: <strong>SBEN01</strong> in Bengaluru is already profitable (<strong>+₹0.25/order</strong>, 46.2 orders/night).</p>
+
+    <h2>2. Free-Delivery Experiment Verdict (A/B Test)</h2>
+    <p style="font-size:8.6pt; margin:4px 0 6px 0;">Assignment across 42,000 users was balanced (21,098 treatment vs. 20,902 control; SRM χ² = 0.91). Free delivery drove a statistically significant <strong>+14.85% lift</strong> in night orders/user (<strong>0.7467 vs. 0.6501</strong>), but <strong>did not increase AOV</strong> (₹475.54 vs. ₹474.54). Waiving the ₹25 fee dropped variable CM from <strong>₹61.99 → ₹37.26/order</strong>, reducing pre-store CM from <strong>₹40.30 → ₹27.82 per assigned user (−₹12.48/user)</strong>. Rolled out across 42,000 users, blanket free delivery costs <strong>₹5.24 L per 56 nights (~₹34.2 L annualized)</strong>.</p>
+
+    <h2>3. Recommended Action Plan &amp; Quantified P&amp;L Impact</h2>
+    <div class="callout-grid">
+      <div class="action-card">
+        <span class="tag tag-red">Immediate · Day 1–14</span>
+        <div><strong>1. End Blanket Free Delivery</strong></div>
+        <p style="margin:3px 0 0 0; color:#334155;">Restore the ₹25 night fee; offer free delivery <strong>only on baskets ≥ ₹650</strong> (17.8% of night orders already earn <strong>₹119.18</strong> pre-store CM at ₹0 fee). Lowers store break-even to <strong>37.1 orders/night</strong> — immediately turning <strong>Bengaluru &amp; Mumbai profitable</strong>.</p>
+      </div>
+      <div class="action-card">
+        <span class="tag tag-amber">Near-Term · Day 15–30</span>
+        <div><strong>2. Consolidate HYD &amp; GUR (4→2)</strong></div>
+        <p style="margin:3px 0 0 0; color:#334155;">Close 2 low-density night stores each in Hyderabad and Gurugram (keeping 2 hubs/city serving 15-min radius). Saves <strong>₹5.15 L / 56 nights (~₹33.6 L/yr)</strong> and doubles density to ~46 orders/store-night. Even at 80% demand retention, 56-night loss drops by 80%.</p>
+      </div>
+      <div class="action-card">
+        <span class="tag tag-green">Growth · Day 31–90</span>
+        <div><strong>3. Fix Refunds &amp; Scale Winners</strong></div>
+        <p style="margin:3px 0 0 0; color:#334155;">Night refund rate is <strong>2.72% vs. 1.81% day</strong> (+0.91 pp). Audit top SKUs/missing-item causes (night picking errors). Add night store #5 in Bengaluru only where projected demand exceeds <strong>40+ orders/night</strong> at ₹25 fee.</p>
+      </div>
+    </div>
+
+    <h2>4. Key Risks &amp; Guardrails</h2>
+    <ul style="font-size:8.4pt;">
+      <li><strong>Demand elasticity after removing free delivery:</strong> Monitor Week 1–2 churn closely. Because control still retained <strong>87% of free-delivery order volume</strong> (0.6501 vs. 0.7467) while earning <strong>+45% more pre-store CM/user</strong>, restoring ₹25 is strongly net-positive.</li>
+      <li><strong>SLA risk in consolidated HYD/GUR hubs:</strong> Closing 2 stores extends average rider distance; enforce a 15-min SLA guardrail (currently 80.1% / 79.9% on-time) and widen to 18 min only during peak 00:00–01:00 IST if needed.</li>
+      <li><strong>Data hygiene watch-out:</strong> Refund rows carry delayed timestamps. Any automated executive dashboard must join refunds by <code>order_id</code> — otherwise night refund rates are overstated by <strong>+0.99 pp</strong> (3.71% naive vs. 2.72% actual).</li>
+    </ul>
+
+    <div class="footer">
+      <span>Zippto Night Owl · CFO Decision Memo (1 Page)</span>
+      <span>Repo: github.com/pratham22-source/zippto-night-owl-analytics</span>
+    </div>
+  </section>
+
+  <!-- ============================ PAGE 2: Q1-Q7 ============================ -->
+  <section class="page-break">
+    <div class="header-bar">
+      <div>
+        <div class="eyebrow">Methodology &amp; Results · Page 2 of 4</div>
+        <h1>The 12 Business Questions (Q1–Q7)</h1>
+      </div>
+      <div class="meta">
+        <strong>Database:</strong> SQLite (<code>sql/00_clean_orders.sql</code>)<br />
+        <strong>Night:</strong> 00:00–03:59 IST · <strong>Launch:</strong> ≥28 Sep 2026 IST<br />
+        <strong>Exact parity</strong> with repo queries
+      </div>
+    </div>
+
+    <p style="font-size:8.4pt; color:#334155; margin:0 0 8px 0;">
+      <strong>Cleaning Pipeline:</strong> Loaded <code>340,249</code> raw rows from <code>orders.csv</code> → normalized <strong>13 city spellings</strong> to 4 canonical cities → converted <strong>102,224 UTC rows</strong> (<code>legacy_pos</code>, ISO <code>Z</code>) to IST (+05:30) → deduplicated by <code>order_id</code> (removing <strong>3,702 duplicate rows</strong>: 1,133 exact + 2,569 with city/UTC-IST diffs representing identical instants) → excluded <strong>900 unique test orders</strong> (<code>is_test='True'</code>, all <code>C_TEST_QA</code>) → linked <strong>10,005 refund rows</strong> (<code>-R</code> suffix) via <code>base_order_id = REPLACE(order_id, '-R', '')</code>. All queries below run identically via <code>python scripts/run_analysis.py</code>.
+    </p>
+
+    <table class="q-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Business Question</th>
+          <th>Verified Answer</th>
+          <th>SQL Query (SQLite)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="q-num">Q1</td>
+          <td>Delivered orders after cleaning (all 16 weeks)</td>
+          <td class="q-ans">316,981</td>
+          <td class="mono">SELECT COUNT(*) AS delivered_orders FROM clean_orders WHERE status = 'DELIVERED';</td>
+        </tr>
+        <tr>
+          <td class="q-num">Q2</td>
+          <td>Net GMV (GMV − refunds) by city since launch, ranked</td>
+          <td class="q-ans">1. Bengaluru: ₹32,123,771.74<br />2. Mumbai: ₹29,164,027.49<br />3. Gurugram: ₹17,017,372.66<br />4. Hyderabad: ₹16,815,852.52</td>
+          <td class="mono">WITH base AS (SELECT order_id, city, gmv FROM clean_orders WHERE status='DELIVERED' AND since_launch=1), ref AS (SELECT base_order_id, SUM(gmv) AS refund_gmv FROM clean_orders WHERE status='REFUNDED' GROUP BY base_order_id) SELECT RANK() OVER (ORDER BY SUM(b.gmv+COALESCE(r.refund_gmv,0)) DESC) AS rnk, b.city, ROUND(SUM(b.gmv),2) AS gross_gmv, ROUND(SUM(COALESCE(r.refund_gmv,0)),2) AS refund_gmv, ROUND(SUM(b.gmv+COALESCE(r.refund_gmv,0)),2) AS net_gmv FROM base b LEFT JOIN ref r ON b.order_id=r.base_order_id GROUP BY b.city ORDER BY net_gmv DESC;</td>
+        </tr>
+        <tr>
+          <td class="q-num">Q3</td>
+          <td>Share of orders since launch that are night orders (%)</td>
+          <td class="q-ans">16.89%<br /><span style="font-weight:400;font-size:7.3pt;color:#475569;">(16.8904% · 29,343 / 173,726)</span></td>
+          <td class="mono">SELECT SUM(is_night) AS night_orders, SUM(1-is_night) AS day_orders, COUNT(*) AS total_orders, ROUND(100.0 * SUM(is_night) / COUNT(*), 4) AS night_share_pct FROM clean_orders WHERE status='DELIVERED' AND since_launch=1;</td>
+        </tr>
+        <tr>
+          <td class="q-num">Q4</td>
+          <td>Average order value (GMV) of night and day orders since launch</td>
+          <td class="q-ans">Night: ₹475.08<br />Day: ₹575.30</td>
+          <td class="mono">SELECT CASE WHEN is_night=1 THEN 'night' ELSE 'day' END AS period, COUNT(*) AS orders, ROUND(SUM(gmv),2) AS total_gmv, ROUND(AVG(gmv),2) AS aov_gmv FROM clean_orders WHERE status='DELIVERED' AND since_launch=1 GROUP BY is_night ORDER BY is_night DESC;</td>
+        </tr>
+        <tr>
+          <td class="q-num">Q5</td>
+          <td>On-time % (delivered ≤ promised minutes) since launch</td>
+          <td class="q-ans">Night: 80.31%<br /><span style="font-weight:400;font-size:7.3pt;color:#475569;">(23,566 / 29,343)</span><br />Day: 66.58%<br /><span style="font-weight:400;font-size:7.3pt;color:#475569;">(96,136 / 144,383)</span></td>
+          <td class="mono">SELECT CASE WHEN is_night=1 THEN 'night' ELSE 'day' END AS period, COUNT(*) AS orders, SUM(CASE WHEN delivered_minutes &lt;= promised_minutes THEN 1 ELSE 0 END) AS on_time_orders, ROUND(100.0 * SUM(CASE WHEN delivered_minutes &lt;= promised_minutes THEN 1 ELSE 0 END) / COUNT(*), 4) AS on_time_pct FROM clean_orders WHERE status='DELIVERED' AND since_launch=1 GROUP BY is_night ORDER BY is_night DESC;</td>
+        </tr>
+        <tr>
+          <td class="q-num">Q6</td>
+          <td>Contribution margin per order for night and day since launch (incl. empty store-nights)</td>
+          <td class="q-ans">Night: <span class="neg">−₹21.52</span><br /><span style="font-weight:400;font-size:7.3pt;color:#475569;">(total −₹631,513.43; 896 store-nights = ₹20,60,800)</span><br />Day: <span class="pos">₹97.17</span><br /><span style="font-weight:400;font-size:7.3pt;color:#475569;">(total ₹14,030,313.76)</span></td>
+          <td class="mono">WITH night_store_cost AS (SELECT COUNT(*)*2300.0 AS total_store_cost FROM stores s CROSS JOIN (SELECT DISTINCT order_date_ist AS night_date FROM clean_orders WHERE status='DELIVERED' AND since_launch=1) d WHERE s.night_enabled=1), order_econ AS (SELECT o.is_night, 0.22*(o.gmv-o.discount)+o.delivery_fee AS net_rev, r.rider_cost_per_order AS rider_cost, 7.0 AS pkg_cost FROM clean_orders o JOIN cost_rider_by_hour r ON o.order_hour_ist=r.hour WHERE o.status='DELIVERED' AND o.since_launch=1) SELECT CASE WHEN is_night=1 THEN 'night' ELSE 'day' END AS period, ROUND((SUM(net_rev-rider_cost-pkg_cost)-CASE WHEN is_night=1 THEN (SELECT total_store_cost FROM night_store_cost) ELSE 0 END)/COUNT(*),2) AS cm_per_order FROM order_econ GROUP BY is_night ORDER BY is_night DESC;</td>
+        </tr>
+        <tr>
+          <td class="q-num">Q7</td>
+          <td>City with the most negative contribution margin per night order</td>
+          <td class="q-ans"><span class="neg">Hyderabad: −₹52.14 / ord</span><br /><span style="font-weight:400;font-size:7.3pt;color:#475569;">Gurugram: −₹50.65 (worst total −₹265,380)<br />Mumbai: −₹9.41 · Bengaluru: −₹1.77</span></td>
+          <td class="mono">WITH night_store_cost_city AS (SELECT s.city, COUNT(*)*2300.0 AS total_store_cost FROM stores s CROSS JOIN (SELECT DISTINCT order_date_ist AS night_date FROM clean_orders WHERE status='DELIVERED' AND since_launch=1) d WHERE s.night_enabled=1 GROUP BY s.city), order_econ AS (SELECT o.city, 0.22*(o.gmv-o.discount)+o.delivery_fee AS net_rev, r.rider_cost_per_order AS rider_cost, 7.0 AS pkg_cost FROM clean_orders o JOIN cost_rider_by_hour r ON o.order_hour_ist=r.hour WHERE o.status='DELIVERED' AND o.since_launch=1 AND o.is_night=1) SELECT e.city, COUNT(*) AS night_orders, ROUND((SUM(e.net_rev-e.rider_cost-e.pkg_cost)-c.total_store_cost)/COUNT(*),2) AS cm_per_order FROM order_econ e JOIN night_store_cost_city c ON e.city=c.city GROUP BY e.city ORDER BY cm_per_order ASC;</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p style="font-size:7.8pt; color:#475569; margin-top:8px;">
+      <strong>Sensitivity check (Q6/Q7):</strong> Following <code>cost_sheet.json</code> verbatim yields Night <strong>−₹21.52</strong> / Day <strong>₹97.17</strong>. If 22% of refunded GMV is also deducted (<code>D2</code> in repo), CM becomes Night <strong>−₹24.36</strong> / Day <strong>₹94.88</strong>, and Hyderabad remains most negative per night order (<strong>−₹54.67</strong> vs. Gurugram <strong>−₹53.49</strong>).
+    </p>
+
+    <div class="footer">
+      <span>Zippto Night Owl · Business Questions Q1–Q7</span>
+      <span>Page 2 of 4</span>
+    </div>
+  </section>
+
+  <!-- ============================ PAGE 3: Q8-Q12 ============================ -->
+  <section class="page-break">
+    <div class="header-bar">
+      <div>
+        <div class="eyebrow">Methodology &amp; Results · Page 3 of 4</div>
+        <h1>The 12 Business Questions (Q8–Q12) &amp; Diagnostics</h1>
+      </div>
+      <div class="meta">
+        <strong>Script:</strong> <code>sql/01_business_questions.sql</code><br />
+        <strong>Output:</strong> <code>results/answers.csv</code>
+      </div>
+    </div>
+
+    <table class="q-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Business Question</th>
+          <th>Verified Answer</th>
+          <th>SQL Query (SQLite)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="q-num">Q8</td>
+          <td>Night repeat rate (% of night customers with 2+ night orders since launch)</td>
+          <td class="q-ans">85.72%<br /><span style="font-weight:400;font-size:7.3pt;color:#475569;">(85.7159% · 7,687 / 8,968 customers)</span></td>
+          <td class="mono">WITH cust_night AS (SELECT customer_id, COUNT(*) AS night_orders FROM clean_orders WHERE status='DELIVERED' AND since_launch=1 AND is_night=1 GROUP BY customer_id) SELECT COUNT(*) AS night_customers, SUM(CASE WHEN night_orders&gt;=2 THEN 1 ELSE 0 END) AS repeat_customers, ROUND(100.0*SUM(CASE WHEN night_orders&gt;=2 THEN 1 ELSE 0 END)/COUNT(*),4) AS repeat_rate_pct FROM cust_night;</td>
+        </tr>
+        <tr>
+          <td class="q-num">Q9</td>
+          <td>Refund rate (refunded GMV as % of GMV) for night and day since launch</td>
+          <td class="q-ans">Night: 2.72%<br /><span style="font-weight:400;font-size:7.3pt;color:#475569;">(₹378,998.28 / ₹13,940,154.26)</span><br />Day: 1.81%<br /><span style="font-weight:400;font-size:7.3pt;color:#475569;">(₹1,503,782.75 / ₹83,063,651.18)</span></td>
+          <td class="mono">WITH base AS (SELECT order_id, is_night, gmv FROM clean_orders WHERE status='DELIVERED' AND since_launch=1), ref AS (SELECT base_order_id, SUM(ABS(gmv)) AS refunded_gmv FROM clean_orders WHERE status='REFUNDED' GROUP BY base_order_id) SELECT CASE WHEN b.is_night=1 THEN 'night' ELSE 'day' END AS period, ROUND(SUM(b.gmv),2) AS gross_gmv, ROUND(SUM(COALESCE(r.refunded_gmv,0)),2) AS refunded_gmv, ROUND(100.0*SUM(COALESCE(r.refunded_gmv,0))/SUM(b.gmv),4) AS refund_rate_pct FROM base b LEFT JOIN ref r ON b.order_id=r.base_order_id GROUP BY b.is_night ORDER BY b.is_night DESC;</td>
+        </tr>
+        <tr>
+          <td class="q-num">Q10</td>
+          <td>Duplicate order rows removed during cleaning</td>
+          <td class="q-ans">3,702<br /><span style="font-weight:400;font-size:7.3pt;color:#475569;">(340,249 raw − 336,547 unique)</span></td>
+          <td class="mono">SELECT COUNT(*) AS raw_rows, COUNT(DISTINCT order_id) AS unique_order_ids, COUNT(*) - COUNT(DISTINCT order_id) AS duplicate_rows_removed FROM raw_orders;</td>
+        </tr>
+        <tr>
+          <td class="q-num">Q11</td>
+          <td>Raw rows with timestamps stamped in UTC</td>
+          <td class="q-ans">102,224<br /><span style="font-weight:400;font-size:7.3pt;color:#475569;">(all <code>legacy_pos</code>, ISO <code>Z</code>)</span></td>
+          <td class="mono">SELECT COUNT(*) AS utc_raw_rows FROM raw_orders WHERE created_at LIKE '%Z';</td>
+        </tr>
+        <tr>
+          <td class="q-num">Q12</td>
+          <td>Experiment: night orders per assigned user &amp; % lift (free delivery vs. control)</td>
+          <td class="q-ans">Free delivery: 0.746706<br /><span style="font-weight:400;font-size:7.3pt;color:#475569;">(15,754 / 21,098 users)</span><br />Control: 0.650129<br /><span style="font-weight:400;font-size:7.3pt;color:#475569;">(13,589 / 20,902 users)</span><br /><span class="pos">Lift: +14.85% (14.8550%)</span></td>
+          <td class="mono">WITH night_by_user AS (SELECT customer_id, COUNT(*) AS night_orders FROM clean_orders WHERE status='DELIVERED' AND since_launch=1 AND is_night=1 GROUP BY customer_id), grp AS (SELECT e.experiment_group, COUNT(*) AS assigned_users, SUM(COALESCE(n.night_orders,0)) AS night_orders, 1.0*SUM(COALESCE(n.night_orders,0))/COUNT(*) AS night_orders_per_user FROM experiment_assignment e LEFT JOIN night_by_user n ON e.customer_id=n.customer_id GROUP BY e.experiment_group) SELECT experiment_group, assigned_users, night_orders, ROUND(night_orders_per_user,6) AS night_orders_per_user, ROUND(100.0*((SELECT night_orders_per_user FROM grp WHERE experiment_group='free_delivery')/(SELECT night_orders_per_user FROM grp WHERE experiment_group='control')-1.0),2) AS pct_lift_free_vs_control FROM grp ORDER BY experiment_group DESC;</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Data Quality Trap: Refund Timestamp Attribution (Diagnostic D1)</h2>
+    <p style="font-size:8.4pt; margin:4px 0;">Because refund rows carry their <em>own</em> refund-issuance timestamp (after the order was delivered), filtering refunds directly by <code>is_night</code> produces severely distorted metrics:</p>
+    <div class="two-col">
+      <table>
+        <thead><tr><th>Base Order → Refund Row</th><th class="r">Refund Rows</th><th class="r">Refunded GMV</th></tr></thead>
+        <tbody>
+          <tr><td>Day → Day</td><td class="r">5,702</td><td class="r">₹19,83,644.61</td></tr>
+          <tr><td><strong>Day → Night (cross-midnight)</strong></td><td class="r"><strong>2,946</strong></td><td class="r"><strong>₹10,11,910.56</strong></td></tr>
+          <tr><td><strong>Night → Day (all night refunds!)</strong></td><td class="r"><strong>1,357</strong></td><td class="r"><strong>₹3,78,998.28</strong></td></tr>
+          <tr><td>Pre-launch → Post-launch (Q2)</td><td class="r">33</td><td class="r">₹13,216.16</td></tr>
+        </tbody>
+      </table>
+      <table>
+        <thead><tr><th>Method</th><th class="r">Night Refund %</th><th class="r">Day Refund %</th></tr></thead>
+        <tbody>
+          <tr><td><strong class="pos">Correct (linked by order_id)</strong></td><td class="r pos"><strong>2.72%</strong></td><td class="r"><strong>1.81%</strong></td></tr>
+          <tr><td><span class="neg">Naive (refund row timestamp)</span></td><td class="r neg">3.71% (+0.99 pp)</td><td class="r">1.66% (−0.15 pp)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Experiment Deep Dive: Growth vs. Margin by City (Diagnostic D3)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>City</th>
+          <th class="r">Control Orders/User</th>
+          <th class="r">Free Deliv. Orders/User</th>
+          <th class="r">Volume Lift</th>
+          <th class="r">Control CM/User*</th>
+          <th class="r">Free Deliv. CM/User*</th>
+          <th class="r">CM/User Delta</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Bengaluru</td><td class="r">0.6646</td><td class="r">0.7359</td><td class="r pos">+10.7%</td><td class="r">₹41.09</td><td class="r">₹28.24</td><td class="r neg">−₹12.85</td></tr>
+        <tr><td>Mumbai</td><td class="r">0.6503</td><td class="r">0.7681</td><td class="r pos">+18.1%</td><td class="r">₹40.27</td><td class="r">₹28.01</td><td class="r neg">−₹12.26</td></tr>
+        <tr><td>Gurugram</td><td class="r">0.6280</td><td class="r">0.7654</td><td class="r pos">+21.9%</td><td class="r">₹38.35</td><td class="r">₹27.93</td><td class="r neg">−₹10.42</td></tr>
+        <tr><td>Hyderabad</td><td class="r">0.6449</td><td class="r">0.7124</td><td class="r pos">+10.5%</td><td class="r">₹40.81</td><td class="r">₹26.58</td><td class="r neg">−₹14.23</td></tr>
+        <tr style="background:#f8fafc; font-weight:700;"><td>Overall</td><td class="r">0.6501</td><td class="r">0.7467</td><td class="r pos">+14.85%</td><td class="r">₹40.30</td><td class="r">₹27.82</td><td class="r neg">−₹12.48</td></tr>
+      </tbody>
+    </table>
+    <p style="font-size:7.3pt; color:#64748b; margin:2px 0;">*Pre-store contribution margin per assigned user. Free delivery eroded margin in every single city.</p>
+
+    <div class="footer">
+      <span>Zippto Night Owl · Business Questions Q8–Q12 &amp; Diagnostics</span>
+      <span>Page 3 of 4</span>
+    </div>
+  </section>
+
+  <!-- ============================ PAGE 4: APPENDIX ============================ -->
+  <section>
+    <div class="header-bar">
+      <div>
+        <div class="eyebrow">Appendix · Page 4 of 4</div>
+        <h1>Store Profitability &amp; Data Quality Audit</h1>
+      </div>
+      <div class="meta">
+        <strong>16 Night-Enabled Stores</strong> · 56 Operating Nights<br />
+        <strong>₹1,28,800</strong> fixed cost per store
+      </div>
+    </div>
+
+    <h2>Store-Level Night Performance (Ranked Worst → Best CM/Order)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Store ID</th>
+          <th>City</th>
+          <th class="r">Orders</th>
+          <th class="r">Orders / Night</th>
+          <th class="r">AOV (₹)</th>
+          <th class="r">On-Time %</th>
+          <th class="r">Refund %</th>
+          <th class="r">Total CM (₹)</th>
+          <th class="r">CM / Order</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td class="mono">SHYD02</td><td>Hyderabad</td><td class="r">1,240</td><td class="r">22.1</td><td class="r">479.11</td><td class="r">81.1%</td><td class="r">1.94%</td><td class="r neg">−67,021</td><td class="r neg"><strong>−₹54.05</strong></td></tr>
+        <tr><td class="mono">SHYD00</td><td>Hyderabad</td><td class="r">1,260</td><td class="r">22.5</td><td class="r">469.46</td><td class="r">78.6%</td><td class="r">2.00%</td><td class="r neg">−67,813</td><td class="r neg"><strong>−₹53.82</strong></td></tr>
+        <tr><td class="mono">SGUR00</td><td>Gurugram</td><td class="r">1,269</td><td class="r">22.7</td><td class="r">473.84</td><td class="r">80.1%</td><td class="r">2.61%</td><td class="r neg">−67,417</td><td class="r neg"><strong>−₹53.13</strong></td></tr>
+        <tr><td class="mono">SHYD01</td><td>Hyderabad</td><td class="r">1,263</td><td class="r">22.6</td><td class="r">477.93</td><td class="r">79.9%</td><td class="r">2.27%</td><td class="r neg">−66,070</td><td class="r neg"><strong>−₹52.31</strong></td></tr>
+        <tr><td class="mono">SGUR01</td><td>Gurugram</td><td class="r">1,340</td><td class="r">23.9</td><td class="r">464.15</td><td class="r">79.2%</td><td class="r">2.39%</td><td class="r neg">−67,437</td><td class="r neg"><strong>−₹50.33</strong></td></tr>
+        <tr><td class="mono">SGUR03</td><td>Gurugram</td><td class="r">1,322</td><td class="r">23.6</td><td class="r">469.89</td><td class="r">80.6%</td><td class="r">3.08%</td><td class="r neg">−66,292</td><td class="r neg"><strong>−₹50.14</strong></td></tr>
+        <tr><td class="mono">SGUR02</td><td>Gurugram</td><td class="r">1,308</td><td class="r">23.4</td><td class="r">477.96</td><td class="r">79.8%</td><td class="r">2.84%</td><td class="r neg">−64,235</td><td class="r neg"><strong>−₹49.11</strong></td></tr>
+        <tr><td class="mono">SHYD03</td><td>Hyderabad</td><td class="r">1,298</td><td class="r">23.2</td><td class="r">486.12</td><td class="r">80.7%</td><td class="r">3.35%</td><td class="r neg">−62,992</td><td class="r neg"><strong>−₹48.53</strong></td></tr>
+        <tr><td class="mono">SMUM03</td><td>Mumbai</td><td class="r">2,245</td><td class="r">40.1</td><td class="r">462.40</td><td class="r">80.5%</td><td class="r">2.87%</td><td class="r neg">−26,061</td><td class="r neg">−₹11.61</td></tr>
+        <tr><td class="mono">SMUM00</td><td>Mumbai</td><td class="r">2,169</td><td class="r">38.7</td><td class="r">479.48</td><td class="r">79.9%</td><td class="r">2.80%</td><td class="r neg">−21,833</td><td class="r neg">−₹10.07</td></tr>
+        <tr><td class="mono">SMUM01</td><td>Mumbai</td><td class="r">2,248</td><td class="r">40.1</td><td class="r">469.55</td><td class="r">80.8%</td><td class="r">2.75%</td><td class="r neg">−21,990</td><td class="r neg">−₹9.78</td></tr>
+        <tr><td class="mono">SMUM02</td><td>Mumbai</td><td class="r">2,311</td><td class="r">41.3</td><td class="r">480.34</td><td class="r">81.7%</td><td class="r">2.84%</td><td class="r neg">−14,538</td><td class="r neg">−₹6.29</td></tr>
+        <tr><td class="mono">SBEN02</td><td>Bengaluru</td><td class="r">2,494</td><td class="r">44.5</td><td class="r">475.77</td><td class="r">79.7%</td><td class="r">2.71%</td><td class="r neg">−6,856</td><td class="r neg">−₹2.75</td></tr>
+        <tr><td class="mono">SBEN00</td><td>Bengaluru</td><td class="r">2,517</td><td class="r">45.0</td><td class="r">472.90</td><td class="r">81.0%</td><td class="r">2.70%</td><td class="r neg">−5,953</td><td class="r neg">−₹2.36</td></tr>
+        <tr><td class="mono">SBEN03</td><td>Bengaluru</td><td class="r">2,471</td><td class="r">44.1</td><td class="r">478.32</td><td class="r">79.0%</td><td class="r">3.03%</td><td class="r neg">−5,644</td><td class="r neg">−₹2.28</td></tr>
+        <tr style="background:#f0fdf4;"><td class="mono"><strong>SBEN01</strong></td><td><strong>Bengaluru</strong></td><td class="r"><strong>2,588</strong></td><td class="r"><strong>46.2</strong></td><td class="r">482.17</td><td class="r">81.3%</td><td class="r">2.69%</td><td class="r pos"><strong>+637</strong></td><td class="r pos"><strong>+₹0.25</strong></td></tr>
+      </tbody>
+    </table>
+
+    <h2>Data Cleaning Funnel &amp; Quality Audit</h2>
+    <div class="two-col">
+      <table>
+        <thead><tr><th>Cleaning Step</th><th class="r">Rows</th><th class="r">Delta</th></tr></thead>
+        <tbody>
+          <tr><td>Raw rows (<code>orders.csv</code>)</td><td class="r">340,249</td><td class="r">—</td></tr>
+          <tr><td>Deduplicate by <code>order_id</code> (Q10)</td><td class="r">336,547</td><td class="r">−3,702</td></tr>
+          <tr><td>Exclude test orders (<code>C_TEST_QA</code>)</td><td class="r">335,647</td><td class="r">−900</td></tr>
+          <tr><td>Separate linked refund rows (<code>-R</code>)</td><td class="r">325,642</td><td class="r">−10,005</td></tr>
+          <tr><td>Exclude cancelled orders</td><td class="r"><strong>316,981</strong></td><td class="r">−8,661</td></tr>
+        </tbody>
+      </table>
+      <table>
+        <thead><tr><th>Anomaly Audited</th><th class="r">Count</th><th>Resolution</th></tr></thead>
+        <tbody>
+          <tr><td>UTC timestamps (<code>legacy_pos</code>)</td><td class="r">102,224</td><td>Converted +05:30 to IST</td></tr>
+          <tr><td>Exact row duplicates</td><td class="r">1,133</td><td>Removed via <code>ROW_NUMBER()</code></td></tr>
+          <tr><td>Partial dupes (city/TZ only)</td><td class="r">2,569</td><td>Same instant; kept <code>app</code></td></tr>
+          <tr><td>City spelling variants</td><td class="r">13 → 4</td><td>Trim, lower, alias map</td></tr>
+          <tr><td>Zero-order store-nights</td><td class="r">0 / 896</td><td>All 56 nights active*</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:7.3pt; color:#64748b; margin-top:2px;">*Dataset covers exactly 16 weeks (2026-08-03 to 2026-11-22). The 36 rows timestamped 2026-11-23 are delayed refund rows from Sunday 2026-11-22 orders, not a 57th operating night.</p>
+
+    <h2>Links &amp; Reproducibility</h2>
+    <ul style="font-size:8.2pt;">
+      <li><strong>GitHub Repository:</strong> <code>https://github.com/pratham22-source/zippto-night-owl-analytics</code></li>
+      <li><strong>Live Interactive Dashboard:</strong> <code>https://pratham22-source.github.io/zippto-night-owl-analytics/</code></li>
+      <li><strong>Reproduce Locally:</strong> Place v1.1 CSV/JSON files in <code>data/</code> → run <code>python scripts/load_and_clean.py</code> → <code>python scripts/run_analysis.py</code> (Python stdlib only; regenerates <code>results/answers.csv</code>).</li>
+    </ul>
+
+    <div class="footer">
+      <span>Zippto Night Owl · Appendix &amp; Audit</span>
+      <span>Page 4 of 4</span>
+    </div>
+  </section>
+
+</body>
+</html>
